@@ -228,7 +228,7 @@ export function ReportProposalCard({ proposal, onUpdate }) {
       </div>
       <Preview
         auto
-        load={() => reportPreview(payload.template, ownerKey)}
+        load={() => reportPreview(payload.template, ownerKey, payload.trigger)}
         onStatus={setPreview}
         note="Today’s real numbers. Your Slack shows it like this."
       />
@@ -370,7 +370,7 @@ export function ReportTestCard({ proposal, onUpdate }) {
   const blocks = Array.isArray(proposal.preview_blocks) ? proposal.preview_blocks : proposal.preview_blocks?.blocks;
   const load = blocks
     ? async () => [{ blocks, sample: Boolean(proposal.preview_blocks?.sample) }]
-    : () => reportPreview(payload.template, ownerKey);
+    : () => reportPreview(payload.template, ownerKey, payload.trigger);
 
   return (
     <Card className="flex flex-col gap-2.5 px-3.5 py-3" role="group" aria-label={`Proposal: send a test of ${title}`}>

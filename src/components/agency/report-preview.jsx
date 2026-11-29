@@ -11,12 +11,13 @@ import { apiRequest } from "@/lib/api";
  * @param {object} template the report's template
  * @param {"birdy"|"media_buyer"|"sales_coach"} [owner] whose report it is, so the server fills that agent's metrics
  */
-export async function reportPreview(template, owner) {
-  const body = owner ? { template, owner } : { template };
+export async function reportPreview(template, owner, trigger) {
+  // An event report's trigger lets the server fill its event lines (an alert's campaigns) from real figures.
+  const body = { template, ...(owner ? { owner } : {}), ...(trigger ? { trigger } : {}) };
   const res = await apiRequest("/api/report-designer/preview", { method: "POST", body: JSON.stringify(body) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const json = await res.json();
-  return [{ blocks: json.blocks ?? [], sample: Boolean(json.sample) }];
+  return [{ blocks: json.blocks ?? [], sample: Boolean(json.sample || json.sample_event) }];
 }
 
 const SAMPLE_NOTE = "Some figures are samples: there isn’t enough data yet to fill them.";
