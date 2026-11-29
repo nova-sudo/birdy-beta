@@ -64,6 +64,12 @@ describe("ChatThread with route maps", () => {
     expect(screen.getByText("Approved: Pause the ad set")).toBeInTheDocument()
   })
 
+  it("shows the receipt for a saved view the agent made", () => {
+    const op = { type: "view_created", page: "clients", page_label: "Clients", view: { id: "v1", name: "Agency view", state: { visibleColumns: ["a"] } } }
+    render(<ChatThread name="Birdy" chat={chatWith({ messages: [{ role: "assistant", content: "Made it.", page_view_ops: [op] }] })} />)
+    expect(screen.getByRole("status", { name: 'Saved "Agency view" on Clients' })).toBeInTheDocument()
+  })
+
   it("opens the part in a side panel on the full chat page", async () => {
     render(<ChatThread name="Sales Coach" partPlacement="side" chat={chatWith({ messages: [{ role: "user", content: "Why?" }, { role: "assistant", content: "The leads changed.", route: ROUTE }] })} />)
     await userEvent.click(screen.getByRole("button", { name: /^Birdy/ }))

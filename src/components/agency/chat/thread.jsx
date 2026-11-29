@@ -8,6 +8,7 @@ import remarkGfm from "remark-gfm";
 import { AgentPart, ChatSender, ChatTyping, Notice, RouteMap, UserMessage, cn } from "@/components/by";
 // What a reply can carry (forms, metric cards, charts) is drawn by the app's existing chat blocks.
 import ChatUIBlock from "@/components/chat/ChatUIBlock";
+import { SavedViewReceipt } from "@/components/chat/MessageBubble";
 import CreativeTestCard from "@/components/chat/blocks/CreativeTestCard";
 import InlineChart from "@/components/chat/blocks/InlineChart";
 import MetricCard from "@/components/chat/blocks/MetricCard";
@@ -65,6 +66,8 @@ function ReplyBody({ message, index, onUISubmit, onSend, submittedUIs, bubble = 
           default: return null;
         }
       })}
+      {/* A saved view the agent made (the open table already applied it): the same receipt, with Undo. */}
+      {message.page_view_ops?.map((op) => <div key={op.view?.id} className="not-prose mt-2"><SavedViewReceipt op={op} /></div>)}
     </div>
   );
 }

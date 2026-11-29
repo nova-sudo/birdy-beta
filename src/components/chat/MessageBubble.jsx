@@ -211,7 +211,7 @@ function DashboardChanges({ message, onUndo }) {
  * table on screen, and Undo, which deletes the view again (the table keeps its
  * current columns). Same quiet receipt style as DashboardChanges.
  */
-function SavedViewReceipt({ op }) {
+export function SavedViewReceipt({ op }) {
   const [state, setState] = useState(null) // null | "busy" | "done" | "failed"
   // Set by the table that applied it (usePageViews), if one was open.
   const onPage = Boolean(op.applied)
