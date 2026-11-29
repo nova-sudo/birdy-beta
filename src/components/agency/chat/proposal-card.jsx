@@ -283,7 +283,7 @@ export function ReportProposalCard({ proposal, onUpdate }) {
         auto
         load={() => reportPreview(payload.template, ownerKey, payload.trigger)}
         onStatus={setPreview}
-        note="Today’s real numbers. Your Slack shows it like this."
+        note={proposal.preview_note || "Today’s real numbers. Your Slack shows it like this."}
       />
       {failure && <Notice tone="danger">{reportErrorMessage(failure)}</Notice>}
       <div className="flex flex-wrap items-center gap-2 border-t border-by-line-soft pt-2.5">
@@ -440,7 +440,7 @@ export function ReportTestCard({ proposal, onUpdate }) {
         <Pill dot={false}>{channel.pill.startsWith("# ") ? <><Hash aria-hidden="true" className="size-3" />{channel.pill.slice(2)}</> : channel.pill}</Pill>
         <Pill dot={false}>{owner.name} reports</Pill>
       </div>
-      <Preview auto load={load} onStatus={setPreview} note="Today’s real numbers. Your Slack shows it like this." />
+      <Preview auto load={load} onStatus={setPreview} note={proposal.preview_note || "Today’s real numbers. Your Slack shows it like this."} />
       {failure && <Notice tone="danger">{reportErrorMessage(failure)}</Notice>}
       <div className="flex flex-wrap items-center gap-2 border-t border-by-line-soft pt-2.5">
         <Button kind="primary" size="sm" loading={busy === "approve"} disabled={busy != null || !ready} onClick={() => decide("approve")}>
