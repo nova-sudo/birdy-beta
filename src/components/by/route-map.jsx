@@ -167,6 +167,18 @@ function useAutoLayout(ref, count, forced) {
   return width >= count * NODE_MIN + (count - 1) * WIRE + PAD ? "row" : "stacked";
 }
 
+/** The time now, renewed every second while `on`, so a working route's clock keeps moving between updates. */
+function useTicker(on) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!on) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [on]);
+  return now;
+}
+
 /**
  * The route a reply took between agents: one box per agent, joined by lines,
  * with a few words under each name. While it works, the box at work is
@@ -184,6 +196,7 @@ export function RouteMap({ route: rawRoute, selected = null, onSelect, layout = 
   const ref = useRef(null);
   const stops = routeStops(route);
   const mode = useAutoLayout(ref, stops.length, layout === "auto" ? null : layout);
+  const now = useTicker(route?.status === "working" && Boolean(route?.started_at));
   if (!route) return null;
 
   const stacked = mode === "stacked";
@@ -217,7 +230,7 @@ export function RouteMap({ route: rawRoute, selected = null, onSelect, layout = 
           : <Check aria-hidden="true" strokeWidth={2.6} className="size-3.5 shrink-0 text-by-success" />}
         <b className="font-semibold text-by-text-2">{routeStatusLabel(route)}</b>
         <span className="min-w-0">{routeStatusLine(route)}</span>
-        <span className="ml-auto tabular-nums">{routeMeta(route)}</span>
+        <span className="ml-auto tabular-nums">{routeMeta(route, now)}</span>
       </div>
 
       {limit && (

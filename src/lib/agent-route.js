@@ -140,6 +140,8 @@ export function normalizeRoute(raw) {
     seconds: num(raw.seconds),
     credits: num(raw.credits),
     limit_hit: LIMITS.includes(raw.limit_hit) ? raw.limit_hit : null,
+    // When a live reply started (ms since epoch, set in the browser), so its clock can tick between updates.
+    started_at: status === "working" && Number.isFinite(raw.started_at) ? raw.started_at : null,
     steps,
   };
   const live = liveIndex(route);
@@ -232,10 +234,20 @@ export function formatCredits(credits) {
   return `${c.toLocaleString("en-GB")} ${c === 1 ? "credit" : "credits"}`;
 }
 
+/**
+ * How long a route has run: while it works and its start is known, the time since then
+ * (never less than the server's count); otherwise the server's count.
+ */
+export function routeSeconds(route, now = Date.now()) {
+  if (!route) return 0;
+  if (route.status === "working" && route.started_at) return Math.max(route.seconds, Math.floor((now - route.started_at) / 1000));
+  return route.seconds;
+}
+
 /** The footer's right side: "34s · 18 credits". Credits are left out while they are still zero. */
-export function routeMeta(route) {
+export function routeMeta(route, now) {
   if (!route) return "";
-  return [formatSeconds(route.seconds), route.credits > 0 ? formatCredits(route.credits) : null].filter(Boolean).join(" · ");
+  return [formatSeconds(routeSeconds(route, now)), route.credits > 0 ? formatCredits(route.credits) : null].filter(Boolean).join(" · ");
 }
 
 /** The same for one agent's share, for its part. */

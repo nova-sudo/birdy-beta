@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest"
 import {
   agentChatHref, agentInfo, askedByName, findStep, formatCredits, formatSeconds, limitMessage, liveIndex, liveWire, normalizeRoute,
-  routeMeta, routeStatusLabel, routeStatusLine, stepMeta, stepReason, stepStatusLabel, subAgentAnchor, subAgentContextHref,
+  routeMeta, routeSeconds, routeStatusLabel, routeStatusLine, stepMeta, stepReason, stepStatusLabel, subAgentAnchor, subAgentContextHref,
 } from "@/lib/agent-route"
 
 const step = (over) => ({ id: "s1", agent: "sales_coach", name: "Sales Coach", kind: "main", status: "done", summary: "212 calls checked", question: null, asked_by: null, tools: [], answer: null, credits: 0, seconds: 0, ...over })
@@ -88,6 +88,16 @@ describe("labels", () => {
     expect(routeMeta({ ...r, credits: 0, seconds: 12 })).toBe("12s")
     expect(stepMeta(r.steps[2])).toBe("20s · 9 credits")
     expect(stepMeta(r.steps[0])).toBe("")
+  })
+
+  it("counts a working route's time from when it started, between server updates", () => {
+    const live = normalizeRoute({ ...ROUTE, status: "working", seconds: 3, started_at: 1_000_000 })
+    expect(routeSeconds(live, 1_000_000 + 12_400)).toBe(12)
+    expect(routeMeta(live, 1_000_000 + 12_400)).toBe("12s · 18 credits")
+    // Never behind the server's own count.
+    expect(routeSeconds(live, 1_000_000 + 1_000)).toBe(3)
+    // A finished route keeps the time it was given.
+    expect(normalizeRoute({ ...ROUTE, started_at: 1 }).started_at).toBeNull()
   })
 
   it("names each state in words", () => {

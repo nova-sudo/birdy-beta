@@ -168,4 +168,15 @@ describe("AgentPart", () => {
     const { container } = render(<AgentPart route={DONE} stepId="nope" />)
     expect(container).toBeEmptyDOMElement()
   })
+
+  it("keeps the working clock ticking between route updates", async () => {
+    vi.useFakeTimers()
+    const start = Date.now()
+    const { act } = await import("react")
+    render(<RouteMap route={{ ...DONE, status: "working", seconds: 2, started_at: start, steps: [step({ status: "working" })] }} />)
+    expect(screen.getByText(/^2s/)).toBeInTheDocument()
+    await act(async () => { vi.advanceTimersByTime(9_000) })
+    expect(screen.getByText(/^9s/)).toBeInTheDocument()
+    vi.useRealTimers()
+  })
 })

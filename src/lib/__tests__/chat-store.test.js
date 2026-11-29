@@ -148,11 +148,26 @@ describe("chat-store, streaming with other agents", () => {
     off()
     expect(apiRequest.mock.calls[0][0]).toBe("/api/chat/stream")
     expect(JSON.parse(apiRequest.mock.calls[0][1].body).agent).toBe("sales_coach")
-    expect(live).toContainEqual(ROUTE)
+    // The live route carries when the reply started, so the map's clock can tick between updates.
+    expect(live).toContainEqual({ ...ROUTE, started_at: expect.any(Number) })
     const chat = getChat("k-stream")
     expect(chat.route).toBeNull()
     expect(chat.loading).toBe(false)
     expect(chat.messages.at(-1)).toMatchObject({ role: "assistant", content: "Done", route: DONE, proposals: [expect.objectContaining({ id: "p1" })] })
+  })
+
+  it("keeps the real time the reply took on its route, not the server's last snapshot", async () => {
+    const t0 = Date.now()
+    const spy = vi.spyOn(Date, "now").mockReturnValue(t0)
+    apiRequest.mockImplementation(() => {
+      spy.mockReturnValue(t0 + 31_000)
+      return Promise.resolve(stream([sse("final", { reply: "Done", tools_used: [], session_id: "s1", route: { ...DONE, seconds: 4 } })]))
+    })
+    await sendChatMessage("k-elapsed", { text: "why?", stream: true })
+    spy.mockRestore()
+    const route = getChat("k-elapsed").messages.at(-1).route
+    expect(route.seconds).toBe(31)
+    expect(route).not.toHaveProperty("started_at")
   })
 
   it("leaves agent and route out of a plain chat", async () => {

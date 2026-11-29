@@ -177,6 +177,13 @@ export function markUISubmitted(sessionKey, uiKey) {
  * chat's `route` updates live. A reply that involved other agents keeps its
  * `route` (and any `proposals`) on the assistant message.
  */
+/** A finished route with its time made the real time the reply took, never less than the server said. */
+function withElapsed(route, startedAt) {
+  const { started_at: _live, ...rest } = route
+  const took = Math.round((Date.now() - startedAt) / 1000)
+  return { ...rest, seconds: Math.max(Number(rest.seconds) || 0, took) }
+}
+
 export async function sendChatMessage(sessionKey, payload, handlers = {}) {
   // Always read the live entry: emit() swaps in a fresh object for
   // useSyncExternalStore, so a reference held across an emit goes stale and
@@ -197,6 +204,9 @@ export async function sendChatMessage(sessionKey, payload, handlers = {}) {
   // Surface in the sidebar only once the request is genuinely slow — quick
   // answers shouldn't flash a "background job".
   let jobId = null
+  // When the reply started: the route map's clock ticks from it, and the finished reply keeps
+  // the real time it took (the server's route only counts up to its last change).
+  const startedAt = Date.now()
   const slowTimer = setTimeout(() => {
     jobId = startJob("Birdy AI is working", {
       detail: "A longer analysis is running — you'll be notified when it's done.",
@@ -230,7 +240,7 @@ export async function sendChatMessage(sessionKey, payload, handlers = {}) {
       res = await postChat(body, {
         onRoute: (route) => {
           if (stale()) return
-          chat().route = route
+          chat().route = route ? { ...route, started_at: startedAt } : route
           emit(sessionKey)
         },
       })
@@ -296,7 +306,7 @@ export async function sendChatMessage(sessionKey, payload, handlers = {}) {
     // The agent training tools echo what they changed; kept for the "rule updated" chips.
     if (data.agent_changes?.length) assistant.agent_changes = data.agent_changes
     // Other agents that helped with this reply, for the route map, and the changes they propose.
-    if (data.route?.steps?.length) assistant.route = data.route
+    if (data.route?.steps?.length) assistant.route = withElapsed(data.route, startedAt)
     if (data.proposals?.length) assistant.proposals = data.proposals
     chat().messages = [...chat().messages, assistant]
     toolsUsed.forEach((t) => handlers.onToolUsed?.(t))
@@ -312,7 +322,7 @@ export async function sendChatMessage(sessionKey, payload, handlers = {}) {
   } catch {
     if (!stale()) {
       // If agents had started, keep their route on the error so the owner still sees who did what.
-      const route = chat().route?.steps?.length ? { ...chat().route, status: "failed" } : null
+      const route = chat().route?.steps?.length ? { ...withElapsed(chat().route, startedAt), status: "failed" } : null
       chat().messages = [...chat().messages, { role: "assistant", content: "Sorry, I hit an error. Please try again.", tools_used: [], ...(route ? { route } : {}) }]
     }
   } finally {
