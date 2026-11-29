@@ -26,4 +26,17 @@ describe("ChatUIBlock", () => {
     await userEvent.click(confirm)
     expect(onSubmit).toHaveBeenCalledWith({ count: "10" })
   })
+
+  it("waits for Confirm on a paid choice marked confirm: true, parsed from a :::ui block", async () => {
+    const { parseChatUI } = await import("@/lib/chat-ui-parser")
+    const { segments } = parseChatUI(':::ui\n[{"id":"call_count","type":"radio","confirm":true,"label":"How many calls should I analyze? (uses credits)","options":[{"value":"5","label":"5 calls"},{"value":"10","label":"10 calls"}]}]\n:::')
+    const ui = segments.find((seg) => seg.type === "ui")
+    expect(ui?.fields?.[0]).toMatchObject({ type: "radio", confirm: true })
+    const onSubmit = vi.fn()
+    render(<ChatUIBlock fields={ui.fields} onSubmit={onSubmit} />)
+    await userEvent.click(screen.getByRole("button", { name: /10 calls/ }))
+    expect(onSubmit).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole("button", { name: /Confirm/ }))
+    expect(onSubmit).toHaveBeenCalledWith({ call_count: "10" })
+  })
 })
