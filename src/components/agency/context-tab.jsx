@@ -11,7 +11,7 @@ import { sectionTabHref, useSectionTabs } from "@/components/agency/tabs";
 import { SubAgentsCard } from "@/components/agency/sub-agents-card";
 import { LessonsSection } from "@/components/agency/context-lessons";
 import { ContextCardHead, SubHeading } from "@/components/agency/context-parts";
-import { CLIENT_CARD, addNote, cardChanges, changeNote, contextErrorMessage, removeNote, saveCard, useContext, usedWhenLine } from "@/lib/context-api";
+import { CLIENT_CARD, addNote, cardChanges, changeNote, contextErrorMessage, defaultTargetNote, removeNote, saveCard, useContext, usedWhenLine } from "@/lib/context-api";
 import { parseServerDate } from "@/lib/stock-agent-api";
 import { DEFAULT_DATE_PRESET } from "@/lib/constants";
 import { useClientGroups } from "@/lib/useClientGroups";
@@ -42,7 +42,7 @@ function EditButton({ label, onClick }) {
  * @param {string} props.writeAs the card key a new line is sent with
  * @param {string|null} [props.clientId] a client's own card
  */
-function ContextCard({ card, writeAs, clientId = null, icon, accent = false, onSaved }) {
+function ContextCard({ card, writeAs, clientId = null, icon, accent = false, onSaved, clientGroups }) {
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(null);
@@ -115,9 +115,12 @@ function ContextCard({ card, writeAs, clientId = null, icon, accent = false, onS
         ) : (
           <ul className="flex flex-col">
             {card.items.map((i) => (
-              <li key={i.id} className="flex items-baseline gap-3 border-t border-by-line-soft py-[9px] first:border-t-0">
-                <span className="min-w-0 flex-1 text-by-body font-medium text-by-text text-pretty">{i.text}</span>
-                {SOURCE_WORDS[i.source] && <span className="shrink-0 text-by-caption text-by-muted">{SOURCE_WORDS[i.source]}</span>}
+              <li key={i.id} className="border-t border-by-line-soft py-[9px] first:border-t-0">
+                <div className="flex items-baseline gap-3">
+                  <span className="min-w-0 flex-1 text-by-body font-medium text-by-text text-pretty">{i.text}</span>
+                  {SOURCE_WORDS[i.source] && <span className="shrink-0 text-by-caption text-by-muted">{SOURCE_WORDS[i.source]}</span>}
+                </div>
+                <LineNote note={defaultTargetNote(i, clientGroups)} />
               </li>
             ))}
           </ul>
@@ -130,6 +133,17 @@ function ContextCard({ card, writeAs, clientId = null, icon, accent = false, onS
         )}
       </section>
     </Card>
+  );
+}
+
+/** The small note under a line that needs one (the agency's default cost per lead). */
+function LineNote({ note }) {
+  if (!note) return null;
+  return (
+    <p className={cn("mt-1 flex items-start gap-1.5 text-by-caption text-pretty", note.tone === "warning" ? "text-by-warning" : "text-by-muted")}>
+      {note.tone === "warning" && <CircleAlert aria-hidden="true" className="mt-px size-[13px] shrink-0" />}
+      {note.text}
+    </p>
   );
 }
 
@@ -336,7 +350,7 @@ export function ContextTab({ section: which }) {
                 )}
                 {clientCard && <SubHeading className="-mb-1.5 mt-1">Your agency</SubHeading>}
                 <div className="grid gap-[18px] md:grid-cols-2">
-                  {context.cards.map((card) => <ContextCard key={card.key} card={card} writeAs={card.key} icon={ICONS[card.key] ?? LayoutGrid} onSaved={refresh} />)}
+                  {context.cards.map((card) => <ContextCard key={card.key} card={card} writeAs={card.key} icon={ICONS[card.key] ?? LayoutGrid} onSaved={refresh} clientGroups={clientGroups} />)}
                 </div>
                 <NotesCard key={client?.id ?? "agency"} notes={context.notes} client={client} onChanged={refresh} />
               </>

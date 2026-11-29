@@ -14,6 +14,7 @@
 import useSWR from "swr"
 import { apiRequest } from "@/lib/api"
 import { fetcher } from "@/lib/fetcher"
+import { activeGroups } from "@/lib/client-status"
 
 /** The cards in the order the page shows them. Anything else the server sends goes after them. */
 export const CARD_ORDER = ["agency", "targets", "how_we_work", "rules"]
@@ -46,9 +47,41 @@ export async function request(endpoint, method = "GET", body) {
 
 const str = (v) => (typeof v === "string" ? v : "")
 
+/** The derived line for the agency's default cost per lead for new clients. */
+export const DEFAULT_CPL_ITEM = "derived:targets.default.cpl"
+
+/**
+ * Whether the server flagged a line as an implausible default (QA round 3, W10): `implausible_default`
+ * on the line, or the same name under `flags`. Null when the server says nothing.
+ */
+function flaggedImplausible(raw) {
+  const v = raw?.implausible_default ?? raw?.flags?.implausible_default
+  return typeof v === "boolean" ? v : null
+}
+
+/**
+ * The note under the agency's default CPL line, so £50 is never read as every client's target (F4).
+ * `implausible` is the server's flag; without one, `clientGroups` tells: a client still on the default
+ * an active client still on the default whose own cost per lead the server finds far from it
+ * (cpl_target.source "agency_default", implausible).
+ * @returns {{tone: "warning"|"muted", text: string} | null} null for any other line
+ */
+export function defaultTargetNote(line, clientGroups = []) {
+  if (line?.id !== DEFAULT_CPL_ITEM) return null
+  const offBy = activeGroups(clientGroups ?? []).filter((g) => g?.cpl_target?.source === "agency_default" && g.cpl_target.implausible).length
+  const implausible = line.implausible ?? (offBy > 0)
+  const judged = "Agents judge each client on its own target, or on its own cost per lead when it has none."
+  if (!implausible) return { tone: "muted", text: `Only a starting point for new clients. ${judged}` }
+  return {
+    tone: "warning",
+    text: `Far from what most clients’ leads cost${offBy ? ` (${offBy} ${offBy === 1 ? "client" : "clients"})` : ""}, so the agents don’t use it. ${judged}`,
+  }
+}
+
 function item(raw) {
   return {
     id: str(raw?.id),
+    implausible: flaggedImplausible(raw),
     text: str(raw?.text),
     updated_at: raw?.updated_at ?? null,
     source: ["owner", "setup", "derived"].includes(raw?.source) ? raw.source : "owner",

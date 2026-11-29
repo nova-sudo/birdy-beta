@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 const apiRequest = vi.fn()
 vi.mock("@/lib/api", () => ({ apiRequest: (...a) => apiRequest(...a) }))
 
-import { cardChanges, contextErrorMessage, normalizeContext, request, saveCard, usedWhenLine, addNote } from "../context-api"
+import { cardChanges, contextErrorMessage, defaultTargetNote, normalizeContext, request, saveCard, usedWhenLine, addNote } from "../context-api"
 
 const ok = (body) => ({ ok: true, status: 200, json: async () => body })
 const fail = (status, body) => ({ ok: false, status, json: async () => body })
@@ -30,6 +30,29 @@ describe("normalizeContext", () => {
 
   it("survives an empty answer", () => {
     expect(normalizeContext(null)).toEqual({ cards: [], client: null, notes: [] })
+  })
+})
+
+describe("defaultTargetNote (QA round 3, F4)", () => {
+  const line = (o = {}) => normalizeContext({ cards: [{ key: "targets", items: [{ id: "derived:targets.default.cpl", text: "Default for new clients · Cost per lead: 50.00 GBP", source: "setup", ...o }] }] }).cards[0].items[0]
+  const onDefault = (status = "Active") => ({ id: "g", client_status: status, cpl_target: { source: "agency_default", implausible: true } })
+
+  it("warns when the server flags the default implausible", () => {
+    expect(defaultTargetNote(line({ implausible_default: true }))).toMatchObject({ tone: "warning", text: expect.stringContaining("so the agents don’t use it") })
+    expect(defaultTargetNote(line({ flags: { implausible_default: true } })).tone).toBe("warning")
+  })
+
+  it("without the flag, works it out from active clients the server finds far from the default", () => {
+    const note = defaultTargetNote(line(), [onDefault(), onDefault(), onDefault("Inactive")])
+    expect(note).toMatchObject({ tone: "warning" })
+    expect(note.text).toContain("(2 clients)")
+    // The server's word wins over the clients.
+    expect(defaultTargetNote(line({ implausible_default: false }), [onDefault()]).tone).toBe("muted")
+  })
+
+  it("always explains it's only a starting default, and leaves other lines alone", () => {
+    expect(defaultTargetNote(line(), [])).toEqual({ tone: "muted", text: "Only a starting point for new clients. Agents judge each client on its own target, or on its own cost per lead when it has none." })
+    expect(defaultTargetNote({ id: "derived:targets.default.closes" })).toBeNull()
   })
 })
 

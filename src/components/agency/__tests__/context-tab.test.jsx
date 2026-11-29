@@ -48,7 +48,7 @@ const item = (id, text, o = {}) => ({ id, text, source: "owner", editable: true,
 const CONTEXT = {
   cards: [
     { key: "agency", title: "Agency", used_when: "it writes to you", items: [item("a1", "Clinics only"), item("derived:n", "5 active clients", { source: "derived", editable: false })] },
-    { key: "targets", title: "Targets", used_when: "it judges a client", items: [item("t1", "CPL limit £6")] },
+    { key: "targets", title: "Targets", used_when: "it judges a client", items: [item("t1", "CPL limit £6"), item("derived:targets.default.cpl", "Default for new clients · Cost per lead: 50.00 GBP", { source: "setup", editable: false, implausible: true })] },
   ],
   client: null,
   notes: [{ id: "n1", text: "No changes at weekends", client_group_id: null, client_name: null, created_at: "2026-11-02T09:00:00Z", author: "Hadley" }],
@@ -75,6 +75,12 @@ beforeEach(() => {
 })
 
 describe("a section's Context page", () => {
+  it("notes under the £50 default that the agents don't judge clients by it (QA round 3, F4)", () => {
+    render(<ContextTab section="buyer" />)
+    const line = screen.getByText("Default for new clients · Cost per lead: 50.00 GBP").closest("li")
+    expect(within(line).getByText(/Far from what most clients’ leads cost, so the agents don’t use it/)).toBeInTheDocument()
+  })
+
   it("shows what the section knows, with when Birdy uses each card, under the Context page of More", () => {
     render(<ContextTab section="buyer" />)
     expect(screen.getByRole("heading", { level: 2, name: "What Marketing Guru knows" })).toBeInTheDocument()
