@@ -118,6 +118,18 @@ describe("buildSalesFindings", () => {
     expect(text(findings[2].parts)).toBe("Average talk time is 27s per call.");
   });
 
+  it("leaves paused clients out of the agency view, as Bird's Eye does (QA round 2, C10)", () => {
+    const paused = {
+      ...group("old", "Old Client", { leads: 900, called: 9, transfers: 0, daily: [day("2026-08-13", 5, 0, 2)] }),
+      client_status: "Inactive",
+    };
+    const findings = buildSalesFindings([...findingsGroups, paused], "all", "maximum");
+
+    expect(text(findings[0].parts)).toBe(
+      "Bbl Lanarkshire reached only 12% of its 946 leads in Hot Prospector: the lowest of the 2 clients with 50+ leads there."
+    );
+  });
+
   it("ignores a tiny pool when ranking reach — one call would move it ten points", () => {
     const findings = buildSalesFindings(findingsGroups, "all", "maximum");
 

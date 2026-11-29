@@ -12,6 +12,7 @@
 // the figures and names inside a sentence. `strong: true` marks a part for
 // that treatment.
 
+import { activeGroups } from "./client-status";
 import { groupHasCallCentre } from "./call-centre-availability";
 import { sumCallStats, windowCallTotals } from "./saleshub-totals";
 
@@ -94,7 +95,9 @@ function clientRows(clientGroups, selectedClientGroup, datePreset) {
   const scoped =
     selectedClientGroup && selectedClientGroup !== "all"
       ? groups.filter((g) => g.id === selectedClientGroup)
-      : groups;
+      : // Paused clients stay off the agency view, as on Bird's Eye, or "the N clients with
+        // 50+ leads" counts clients the reader can't see (QA round 2, C10).
+        activeGroups(groups);
 
   // A client with no call centre has none of these caches; it would land in
   // every ranking as a zero and be named as the worst performer for it.
