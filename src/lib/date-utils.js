@@ -13,9 +13,15 @@ import {
   subYears,
 } from "date-fns"
 
+/** The `n` complete days ending yesterday (today, still filling, is left out). */
+function lastCompleteDays(n, today, fmt) {
+  return { start_date: fmt(subDays(today, n)), end_date: fmt(subDays(today, 1)) }
+}
+
 /**
  * Convert a preset key into { start_date, end_date } strings (yyyy-MM-dd).
  * Returns { start_date: null, end_date: null } for "maximum" (all-time).
+ * "this_*" presets run to today; "last_Nd" presets end yesterday.
  */
 export function presetToDateRange(preset) {
   const today = new Date()
@@ -35,12 +41,11 @@ export function presetToDateRange(preset) {
         start_date: fmt(startOfWeek(today, { weekStartsOn: 1 })),
         end_date: fmt(today),
       }
+    // "Last N days" is the N complete days ending yesterday, as Meta and the backend count them.
     case "last_7d":
-      return { start_date: fmt(subDays(today, 7)), end_date: fmt(today) }
     case "last_14d":
-      return { start_date: fmt(subDays(today, 14)), end_date: fmt(today) }
     case "last_30d":
-      return { start_date: fmt(subDays(today, 30)), end_date: fmt(today) }
+      return lastCompleteDays(Number(/\d+/.exec(preset)[0]), today, fmt)
     case "this_month":
       return { start_date: fmt(startOfMonth(today)), end_date: fmt(today) }
     case "last_month": {
