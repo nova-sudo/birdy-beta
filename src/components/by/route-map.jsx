@@ -318,8 +318,9 @@ export function AgentPart({ route: rawRoute, stepId, onClose, variant = "panel",
                 {step.status === "working" && i === step.tools.length - 1
                   ? <Pulse className="size-1.5 translate-y-[-2px]" />
                   : <Check aria-hidden="true" strokeWidth={2.6} className="size-3.5 shrink-0 translate-y-0.5 text-by-success" />}
-                <span className="min-w-0 flex-1">{tool.label}</span>
-                {tool.detail && <span className="shrink-0 text-by-caption text-by-muted tabular-nums">{tool.detail}</span>}
+                <span className="min-w-0 flex-1 break-words">{tool.label}</span>
+                {/* A detail can be a whole question (an ask's text): it shrinks and cuts off, never drawing over the label. */}
+                {tool.detail && <span data-tool-detail="" title={tool.detail} className="min-w-0 max-w-[55%] truncate text-by-caption text-by-muted tabular-nums">{tool.detail}</span>}
               </li>
             ))}
           </ul>

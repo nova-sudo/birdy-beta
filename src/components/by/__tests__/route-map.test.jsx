@@ -114,6 +114,18 @@ describe("AgentPart", () => {
     expect(within(part).getByRole("link", { name: /Open Marketing Guru’s chat/ })).toHaveAttribute("href", "/media-buyer/chat")
   })
 
+  it("cuts off a long tool detail (an ask's question) so it can't draw over the tool's label", () => {
+    const q = "Why did booked calls drop for Lizzie Jayne's last week compared with the week before?"
+    const route = { ...DONE, steps: [DONE.steps[0], { ...DONE.steps[1], tools: [{ name: "ask_agent", label: "Asked Sales Coach", detail: q }] }] }
+    render(<AgentPart route={route} stepId="s2" />)
+    const detail = screen.getByText(q)
+    expect(detail).toHaveAttribute("title", q)
+    expect(detail.className).toMatch(/\btruncate\b/)
+    expect(detail.className).toMatch(/\bmin-w-0\b/)
+    expect(detail.className).not.toMatch(/\bshrink-0\b/)
+    expect(screen.getByText("Asked Sales Coach")).toBeInTheDocument()
+  })
+
   it("says 'You asked' for the first agent, and closes with the button or Escape", async () => {
     const onClose = vi.fn()
     render(<AgentPart route={DONE} stepId="s1" onClose={onClose} />)
