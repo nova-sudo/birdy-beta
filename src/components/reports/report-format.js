@@ -49,7 +49,7 @@ export function triggerLabel(trigger, alerts = []) {
 }
 
 const ERRORS = {
-  not_in_channel: "Birdy isn't in that channel — invite it with /invite @Birdy",
+  not_in_channel: "Birdy isn't in that channel. Invite it with /invite @Birdy",
   channel_not_found: "That channel no longer exists",
   is_archived: "That channel is archived",
   invalid_auth: "Slack needs reconnecting",

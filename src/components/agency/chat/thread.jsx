@@ -15,7 +15,7 @@ import StatsGrid from "@/components/chat/blocks/StatsGrid";
 import StatusBadge from "@/components/chat/blocks/StatusBadge";
 import { mdComponents } from "@/lib/chat-markdown";
 import { delatex } from "@/lib/chat-math";
-import { parseChatUI } from "@/lib/chat-ui-parser";
+import { isUiResponse, parseChatUI } from "@/lib/chat-ui-parser";
 import { findStep, normalizeRoute, routeWorthShowing } from "@/lib/agent-route";
 import { AgentLocked } from "@/components/agency/agent-locked";
 import { ReplyProposals } from "./proposal-card";
@@ -159,7 +159,7 @@ export function ChatThread({
   routeMap = true, bubbles = false, proposals = true, contentOf, continues = false,
 }) {
   const { messages, loading, send, submitUI, submittedUIs, configured, outOfCredits } = chat;
-  const shown = messages.filter((m) => !(m.role === "user" && m.content?.startsWith("[UI_RESPONSE]")));
+  const shown = messages.filter((m) => !isUiResponse(m));
   const indent = compact ? "" : "pl-10";
   const liveRoute = routeMap && loading && chat.route?.steps?.length ? chat.route : null;
   const prevRole = (i) => (i === 0 && continues ? "assistant" : shown[i - 1]?.role);

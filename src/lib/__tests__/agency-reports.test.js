@@ -33,7 +33,7 @@ describe("Slack reports, as Birdy's Reports shows them", () => {
     const v = slackReportView(failed, { now: NOW })
     expect(v.status).toEqual({ tone: "danger", label: "Failed" })
     expect(v.channel).toBe("#ops")
-    expect(v.lastError).toMatch(/invite it/)
+    expect(v.lastError).toMatch(/Invite it/)
   })
 
   it("says Paused for a report that is off, whatever its last run was", () => {

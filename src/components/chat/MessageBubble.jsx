@@ -7,7 +7,7 @@ import Link from "next/link"
 import { AlertTriangle, Check, Columns3, Copy, LayoutDashboard, Undo2 } from "lucide-react"
 import BirdyAvatar from "@/components/birdy/BirdyAvatar"
 import { EASE_SPRING } from "@/components/motion"
-import { parseChatUI } from "@/lib/chat-ui-parser"
+import { isUiResponse, parseChatUI } from "@/lib/chat-ui-parser"
 import { mdComponents } from "@/lib/chat-markdown"
 import { delatex } from "@/lib/chat-math"
 import { removeBirdyView } from "@/lib/view-catalogues"
@@ -30,7 +30,7 @@ export default function MessageBubble({
 }) {
   const isUser = message.role === "user"
 
-  if (isUser && message.content?.startsWith("[UI_RESPONSE]")) return null
+  if (isUiResponse(message)) return null
 
   const parsed = !isUser ? parseChatUI(message.content) : null
 
