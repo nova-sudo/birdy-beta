@@ -60,6 +60,22 @@ export function groupHasCallCentre(group) {
 }
 
 /**
+ * Is a GoHighLevel location linked? The funnel's leads, CRM and called counts all come from it.
+ * A payload without the field at all (an older one) falls back to whether GHL data came with it.
+ */
+export function groupHasGhlLocation(group) {
+  if (group && Object.prototype.hasOwnProperty.call(group, "ghl_location_id")) return Boolean(group.ghl_location_id);
+  return Boolean(group?.gohighlevel);
+}
+
+/**
+ * The clients whose "leads called" reach is measured: active, with a call centre and a GHL
+ * location. One set for every reach figure (Bird's Eye tile and finding, Sales Coach funnel and
+ * list), so they always add up to each other.
+ */
+export const reachGroups = (groups) => activeGroups(groups).filter((g) => groupHasCallCentre(g) && groupHasGhlLocation(g));
+
+/**
  * The Sales Hub's question, for whichever client the picker is on.
  *
  * @param {object[]} clientGroups every group on the page

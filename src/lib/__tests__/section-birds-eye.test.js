@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest"
+import { aggregatePortfolio } from "@/lib/portfolio-aggregate"
 import {
   buyerClientRows, buyerFinding, buyerTiles, callFunnel, callSeries, callTotals, calledByClient, calledRows, cheapestClients, coachClientRows, coachFinding, coachTiles,
   cplBands, cplChanges, cplStanding, previousByClient,
@@ -78,7 +79,15 @@ describe("Sales Coach", () => {
       group("b", "No dialler", { provider: "none", funnel: funnel(5, 5, 0, 0) }),
     ], "last_7d")
     expect(rows).toHaveLength(1)
-    expect(rows[0]).toMatchObject({ name: "Aura", inCrm: 8, called: 2, share: 25, answered: 40, behind: "2 of 8 new in CRM called" })
+    // Called within the cohort's leads (2 of 10), not within the CRM (2 of 8).
+    expect(rows[0]).toMatchObject({ name: "Aura", leads: 10, inCrm: 8, called: 2, share: 20, answered: 40, behind: "2 of 10 new leads called" })
+  })
+
+  it("takes the server's reach_pct when it sends one, and has no share only with no leads", () => {
+    const [sent] = coachClientRows([group("a", "Aura", { funnel: { ...funnel(10, 8, 2, 1), reach_pct: 21.5 } })], "last_7d")
+    expect(sent.share).toBe(21.5)
+    const [none] = coachClientRows([group("a", "Aura", { funnel: funnel(0, 0, 0, 0) })], "last_7d")
+    expect(none.share).toBeNull()
   })
 
   it("names a client whose leads never reach the CRM", () => {
@@ -92,25 +101,29 @@ describe("Sales Coach", () => {
   })
 
   it("ranks clients by the share of new leads called, lowest first", () => {
-    const rows = [{ id: "a", name: "A", share: 60, inCrm: 10, called: 6 }, { id: "b", name: "B", share: 0, inCrm: 18, called: 0 }, { id: "c", name: "C", share: null }]
+    const rows = [{ id: "a", name: "A", share: 60, leads: 10, called: 6 }, { id: "b", name: "B", share: 0, leads: 18, called: 0 }, { id: "c", name: "C", share: null }]
     expect(calledByClient(rows).map((r) => [r.name, r.value, r.tone])).toEqual([["B", "0%", "danger"], ["A", "60%", "accent"]])
   })
 
-  it("ranks the same clients the funnel sums, 0% and no-dialler clients included", () => {
+  it("ranks the reach set (active, dialler, GHL location) the funnel sums, 0% clients included", () => {
     const groups = [
-      group("a", "Aura", { funnel: funnel(10, 10, 8, 1) }),
+      group("a", "Aura", { funnel: funnel(10, 6, 8, 1) }),
       group("b", "Beaulea", { funnel: funnel(20, 20, 0, 0) }),
+      group("z", "Quiet", { funnel: funnel(0, 0, 0, 0) }),
       group("c", "No dialler", { provider: "none", funnel: funnel(5, 5, 0, 0) }),
+      { ...group("g", "No GHL", { funnel: funnel(5, 5, 0, 0) }), ghl_location_id: null },
       group("d", "Not ready"),
       group("e", "Gone", { status: "Inactive", funnel: funnel(5, 5, 0, 0) }),
     ]
     const ranked = calledByClient(calledRows(groups))
-    expect(ranked.map((r) => [r.name, r.value])).toEqual([["Beaulea", "0%"], ["No dialler", "0%"], ["Aura", "80%"]])
-    expect(ranked[1].meta).toBe("0 of 5 new in CRM · no call centre")
-    // The rows add up to the funnel's own counts.
+    expect(ranked.map((r) => [r.name, r.value])).toEqual([["Beaulea", "0%"], ["Aura", "80%"]])
+    expect(ranked[0].meta).toBe("0 of 20 new leads called")
+    // The rows add up to the funnel over the same set.
+    const totals = aggregatePortfolio(groups)
     const rows = calledRows(groups)
-    expect(rows.reduce((n, r) => n + r.inCrm, 0)).toBe(35)
-    expect(rows.reduce((n, r) => n + r.called, 0)).toBe(8)
+    expect(rows.reduce((n, r) => n + r.leads, 0)).toBe(totals.reachLeads)
+    expect(rows.reduce((n, r) => n + r.called, 0)).toBe(totals.reachCalled)
+    expect(callFunnel(totals).stages.map((s) => s.count)).toEqual([30, 8, 1])
   })
 
   it("sums the dialler's own days for the range and the window before", () => {
@@ -126,8 +139,8 @@ describe("Sales Coach", () => {
 
   it("builds the four tiles from the funnel and the dialler", () => {
     const tiles = coachTiles({
-      current: { funnelCached: 1, funnelLeads: 20, funnelInCrm: 18, funnelCalled: 6, closes: 2 },
-      previous: { funnelCached: 1, funnelInCrm: 20, funnelCalled: 10, closes: 4 },
+      current: { funnelCached: 1, funnelLeads: 20, funnelInCrm: 18, funnelCalled: 6, reachCached: 1, reachLeads: 18, reachCalled: 6, closes: 2 },
+      previous: { funnelCached: 1, funnelInCrm: 20, funnelCalled: 10, reachCached: 1, reachLeads: 20, reachCalled: 10, closes: 4 },
       preset: "last_7d",
       calls: { calls: 40, talk: 100, previous: { calls: 50 } },
     })
@@ -138,16 +151,17 @@ describe("Sales Coach", () => {
   })
 
   it("names calling as the problem when under half of new leads got a call", () => {
-    const f = callFunnel({ funnelCached: 1, funnelInCrm: 357, funnelCalled: 121, funnelCloses: 17 })
-    expect(f.stages.map((s) => [s.label, s.count, s.share])).toEqual([["New in CRM", 357, null], ["Called", 121, "34%"], ["Closed", 17, "5%"]])
+    const f = callFunnel({ reachCached: 1, reachLeads: 357, reachCalled: 121, reachCloses: 17 })
+    expect(f.stages.map((s) => [s.label, s.count, s.share])).toEqual([["New leads", 357, null], ["Called", 121, "34%"], ["Closed", 17, "5%"]])
     expect(f.diagnosis).toMatchObject({ state: "problem", title: "Problem found: calling" })
-    expect(f.diagnosis.body).toContain("121 of 357 new leads in the CRM got a call (34%)")
-    expect(callFunnel({ funnelCached: 0 })).toBeNull()
+    expect(f.diagnosis.body).toContain("121 of 357 new leads got a call (34%)")
+    expect(callFunnel({ reachCached: 0 })).toBeNull()
+    expect(callFunnel({ reachCached: 1, reachLeads: 0 })).toBeNull()
   })
 
   it("states the share called, against the week before", () => {
-    expect(coachFinding({ current: { funnelCached: 1, funnelInCrm: 100, funnelCalled: 29 }, previous: { funnelCached: 1, funnelInCrm: 100, funnelCalled: 38 }, preset: "last_7d" }))
+    expect(coachFinding({ current: { reachCached: 1, reachLeads: 100, reachCalled: 29 }, previous: { reachCached: 1, reachLeads: 100, reachCalled: 38 }, preset: "last_7d" }))
       .toEqual({ lead: "29% of new leads got a call", rest: ", against 38% in the previous 7 days." })
-    expect(coachFinding({ current: { funnelCached: 0 } })).toBeNull()
+    expect(coachFinding({ current: { reachCached: 0 } })).toBeNull()
   })
 })

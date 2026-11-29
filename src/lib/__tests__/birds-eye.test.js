@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest"
 import { buildFinding, buildTiles, calledShare, change, chartKeys, comparisonLabel, greeting, previousValues, previousWindow, rankCampaigns, shiftDay } from "../birds-eye"
 
 const money = (n, d = 0) => `£${Number(n).toFixed(d)}`
-const NOW = { spend: 2888, leads: 962, closes: 29, cpl: 3, funnelCached: 1, funnelLeads: 962, funnelCalled: 280 }
-const BEFORE = { spend: 2977, leads: 971, closes: 62, cpl: 3.07, funnelCached: 1, funnelLeads: 971, funnelCalled: 369 }
+const NOW = { spend: 2888, leads: 962, closes: 29, cpl: 3, funnelCached: 1, funnelLeads: 962, funnelCalled: 280, reachCached: 1, reachLeads: 962, reachCalled: 280 }
+const BEFORE = { spend: 2977, leads: 971, closes: 62, cpl: 3.07, funnelCached: 1, funnelLeads: 971, funnelCalled: 369, reachCached: 1, reachLeads: 971, reachCalled: 369 }
 
 describe("change", () => {
   it("is the signed percentage, and nothing when there is no previous figure", () => {
@@ -26,8 +26,8 @@ describe("calledShare", () => {
   it("is called over leads, and nothing without a call centre, a ready funnel or any leads", () => {
     expect(Math.round(calledShare(NOW))).toBe(29)
     expect(calledShare(NOW, false)).toBeNull()
-    expect(calledShare({ ...NOW, funnelCached: 0 })).toBeNull()
-    expect(calledShare({ ...NOW, funnelLeads: 0 })).toBeNull()
+    expect(calledShare({ ...NOW, reachCached: 0 })).toBeNull()
+    expect(calledShare({ ...NOW, reachLeads: 0 })).toBeNull()
   })
 })
 

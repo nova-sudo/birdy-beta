@@ -27,13 +27,13 @@ const series = (values) => ({ values, labels: values.map((_, i) => `${i + 1} Nov
 const row = (id, name, spend, leads) => ({ id, name, spend, leads, closes: 1 })
 const totals = (over = {}) => ({
   spend: 2888, leads: 962, closes: 29, cpl: 3, clientCount: 33,
-  funnelCached: 1, funnelLeads: 962, funnelInCrm: 771, funnelCalled: 280, funnelCloses: 29,
+  funnelCached: 1, funnelLeads: 962, funnelInCrm: 771, funnelCalled: 280, funnelCloses: 29, reachCached: 1, reachLeads: 962, reachCalled: 280,
   rows: [row("a", "Aura", 50, 4), row("b", "Beauty Hub MCR", 139, 100), row("c", "Healthy Glow", 254, 152)],
   ...over,
 })
 const result = (over = {}) => ({
   current: totals(),
-  previous: totals({ spend: 2977, leads: 971, closes: 62, funnelLeads: 971, funnelInCrm: 1017, funnelCalled: 369, funnelCloses: 62 }),
+  previous: totals({ spend: 2977, leads: 971, closes: 62, funnelLeads: 971, funnelInCrm: 1017, funnelCalled: 369, funnelCloses: 62, reachLeads: 971, reachCalled: 369 }),
   client: null,
   clientCount: 33,
   chartMetrics: {

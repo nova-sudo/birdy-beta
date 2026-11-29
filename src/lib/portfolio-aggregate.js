@@ -11,7 +11,15 @@
 
 import { HIGHER_IS_BETTER, LOWER_IS_BETTER } from "./portfolio-metrics";
 import { activeGroups } from "./client-status";
-import { groupHasCallCentre } from "./call-centre-availability";
+import { groupHasCallCentre, groupHasGhlLocation } from "./call-centre-availability";
+
+/** A funnel's leads-called share, in percent: the server's `reach_pct` when sent, else called / leads; null with no leads. */
+export function reachShare(funnel) {
+  const leads = Number(funnel?.leads) || 0;
+  if (!(leads > 0)) return null;
+  const pct = Number(funnel?.reach_pct);
+  return funnel?.reach_pct != null && Number.isFinite(pct) ? pct : ((Number(funnel?.called) || 0) / leads) * 100;
+}
 
 const num = (v) => {
   const n = typeof v === "string" ? parseFloat(v) : v;
@@ -46,6 +54,8 @@ export function groupMetrics(group) {
   // not cached that preset yet. There is deliberately no lifetime fallback —
   // see buildFunnel.
   const funnel = group.gohighlevel?.metrics?.funnel ?? null;
+  // In the reach set (lib/call-centre-availability reachGroups): its funnel counts toward "leads called".
+  const reaches = hasCallCentre && groupHasGhlLocation(group);
 
   let leads = num(insights.results);
   if (!leads && group.facebook?.campaigns?.length) {
@@ -88,6 +98,14 @@ export function groupMetrics(group) {
     funnelInCrm: num(funnel?.in_crm),
     funnelCalled: num(funnel?.called),
     funnelCloses: num(funnel?.closes),
+    // Leads called, over the reach set only: called within the cohort's leads (not within the CRM),
+    // as compute_cohort_funnel counts it. `reachPct` is the row's own share (the server's `reach_pct`
+    // when sent), null when the client had no leads; the sums give the portfolio's share.
+    reachCached: reaches && funnel ? 1 : 0,
+    reachLeads: reaches ? num(funnel?.leads) : 0,
+    reachCalled: reaches ? num(funnel?.called) : 0,
+    reachCloses: reaches ? num(funnel?.closes) : 0,
+    reachPct: reaches && funnel ? reachShare(funnel) : null,
 
     // Measured per-day spend for this client, [{date, spend}]. Kept off the
     // SUMMED list because it is a series, not a scalar — aggregatePortfolio
@@ -124,6 +142,10 @@ const SUMMED = [
   "funnelInCrm",
   "funnelCalled",
   "funnelCloses",
+  "reachCached",
+  "reachLeads",
+  "reachCalled",
+  "reachCloses",
   "totalCalls",
   "leadsWithCalls",
   "answeredCalls",

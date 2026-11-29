@@ -314,7 +314,7 @@ function CoachCards({ data, preset, rangeLabel, format, scoped, dashboardHref })
 function CallCentreFacts({ row, format }) {
   if (!row) return null;
   const facts = [
-    ["New leads called", row.share == null ? "Not ready" : `${format.count(row.called)} of ${format.count(row.inCrm)} · ${Math.round(row.share)}%`, row.share != null && row.share < 50],
+    ["New leads called", row.share == null ? (row.ready && row.leads === 0 ? "No new leads" : "Not ready") : `${format.count(row.called)} of ${format.count(row.leads)} · ${Math.round(row.share)}%`, row.share != null && row.share < 50],
     ["Calls made", format.count(row.calls), false],
     ["Time on the phone", format.minutes(row.talk), false],
     ["Calls answered", row.answered == null ? "No calls" : `${Math.round(row.answered)}%`, false],

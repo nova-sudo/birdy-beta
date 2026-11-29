@@ -16,10 +16,14 @@ export const comparisonLabel = (preset) => ({ today: "vs yesterday", last_7d: "v
 /** The previous period, as it reads mid-sentence. */
 const AGAINST = { today: "yesterday", last_7d: "the previous 7 days" };
 
-/** Share of leads that got a call, as a percentage; null when nobody dials or the funnel is not ready. */
+/**
+ * Share of leads that got a call, as a percentage, over the reach set (active clients with a call
+ * centre and a GHL location): called within the cohort's leads. Null when nobody dials, the funnel is
+ * not ready or there were no leads.
+ */
 export function calledShare(totals, hasCallCentre = true) {
-  if (!totals || !hasCallCentre || !totals.funnelCached || !(totals.funnelLeads > 0)) return null;
-  return (totals.funnelCalled / totals.funnelLeads) * 100;
+  if (!totals || !hasCallCentre || !totals.reachCached || !(totals.reachLeads > 0)) return null;
+  return (totals.reachCalled / totals.reachLeads) * 100;
 }
 
 /**
@@ -54,7 +58,7 @@ export function buildTiles({ current, previous, preset, hasCallCentre, scoped = 
     key: "called", label: "Leads called", value: share, kind: "percent", delta: null, goodWhen: "up",
     note: share == null
       ? (hasCallCentre ? "Not ready for this range" : "No client has a call centre")
-      : `${whole(current.funnelCalled)} of ${whole(current.funnelLeads)}${moved ? ` · ${share < before ? "down" : "up"} from ${Math.round(before)}%` : ""}`,
+      : `${whole(current.reachCalled)} of ${whole(current.reachLeads)}${moved ? ` · ${share < before ? "down" : "up"} from ${Math.round(before)}%` : ""}`,
     noteTone: moved ? (share < before ? "bad" : "good") : undefined,
   };
   return [spend, leads, closed, called];

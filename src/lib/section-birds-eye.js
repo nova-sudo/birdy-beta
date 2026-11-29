@@ -7,7 +7,7 @@
 // called step, and each client's per-day call series from Hot Prospector).
 
 import { change, comparisonLabel, previousValues, previousWindow } from "./birds-eye";
-import { groupHasCallCentre } from "./call-centre-availability";
+import { groupHasCallCentre, reachGroups } from "./call-centre-availability";
 import { activeGroups } from "./client-status";
 import { presetToDateRange } from "./date-utils";
 import { aggregatePortfolio, groupMetrics } from "./portfolio-aggregate";
@@ -167,7 +167,8 @@ export function coachTiles({ current, previous, preset, calls }) {
   const vs = comparisonLabel(preset);
   const prev = previous ?? {};
   const ready = current.funnelCached > 0;
-  const reached = ready ? percent(current.funnelCalled, current.funnelInCrm) : null;
+  // Reach: called within the cohort's leads, over the reach set (active, dialler, GHL location).
+  const reached = current.reachCached > 0 ? percent(current.reachCalled, current.reachLeads) : null;
   const callsBefore = vs ? calls.previous?.calls : null;
   return [
     {
@@ -176,8 +177,8 @@ export function coachTiles({ current, previous, preset, calls }) {
       note: ready ? `of ${whole(current.funnelLeads)} Meta leads` : "Not ready for this range",
     },
     {
-      key: "called", label: "Leads called", value: ready ? current.funnelCalled : null, kind: "count",
-      delta: ready && prev.funnelCached ? change(current.funnelCalled, prev.funnelCalled) : null, goodWhen: "up",
+      key: "called", label: "Leads called", value: current.reachCached > 0 ? current.reachCalled : null, kind: "count",
+      delta: current.reachCached > 0 && prev.reachCached ? change(current.reachCalled, prev.reachCalled) : null, goodWhen: "up",
       note: reached == null ? (ready ? "None new to call" : "Not ready for this range") : `${Math.round(reached)}% of new leads reached`,
       noteTone: reached != null && reached < 50 ? "bad" : undefined,
     },
@@ -224,7 +225,9 @@ export function callSeries(days, preset) {
 }
 
 /**
- * One row per client with a call centre: its new leads in the CRM, how many got a call, what the dialler did and what closed.
+ * One row per client with a call centre: its new leads, how many got a call (called within leads, the
+ * server's `reach_pct` when sent), what the dialler did and what closed. `share` is null only for a
+ * client outside the reach set (no GHL location), not ready, or with no leads.
  * `behind` names what is wrong when under half of its new leads got a call, or none of its leads reached the CRM.
  */
 export function coachClientRows(groups, preset) {
@@ -232,15 +235,16 @@ export function coachClientRows(groups, preset) {
     const m = groupMetrics(g);
     const own = callTotals([g], preset);
     const ready = m.funnelCached > 0;
-    const share = ready ? percent(m.funnelCalled, m.funnelInCrm) : null;
+    const share = ready ? m.reachPct : null;
     const behind = !ready ? null
       : m.funnelInCrm === 0 && m.funnelLeads > 0 ? `0 of ${whole(m.funnelLeads)} leads in the CRM`
-        : share != null && share < 50 ? `${whole(m.funnelCalled)} of ${whole(m.funnelInCrm)} new in CRM called`
+        : share != null && share < 50 ? `${whole(m.funnelCalled)} of ${whole(m.funnelLeads)} new leads called`
           : null;
     return {
       id: g.id,
       name: m.name,
       ready,
+      leads: ready ? m.funnelLeads : null,
       inCrm: ready ? m.funnelInCrm : null,
       called: ready ? m.funnelCalled : null,
       share,
@@ -254,22 +258,15 @@ export function coachClientRows(groups, preset) {
 }
 
 /**
- * One row per client the "New lead to close" funnel counts: every active client whose funnel is ready
- * and has new leads in the CRM, with or without a call centre. So the ranked list adds up to the funnel
- * above it, and a client nobody calls shows at 0% instead of dropping out.
+ * One row per client in the reach set (active, with a call centre and a GHL location) whose funnel is
+ * ready: the same clients the funnel and the "Leads called" tiles sum, so the list adds up to them.
+ * A client nobody called shows at 0%; only a client with no new leads has no share.
  */
 export function calledRows(groups) {
-  return activeGroups(groups)
+  return reachGroups(groups)
     .map((g) => ({ g, m: groupMetrics(g) }))
-    .filter(({ m }) => m.funnelCached > 0 && m.funnelInCrm > 0)
-    .map(({ g, m }) => ({
-      id: g.id,
-      name: m.name,
-      inCrm: m.funnelInCrm,
-      called: m.funnelCalled,
-      share: percent(m.funnelCalled, m.funnelInCrm),
-      noDialler: !groupHasCallCentre(g),
-    }));
+    .filter(({ m }) => m.funnelCached > 0)
+    .map(({ g, m }) => ({ id: g.id, name: m.name, leads: m.funnelLeads, called: m.funnelCalled, share: m.reachPct }));
 }
 
 /**
@@ -279,12 +276,12 @@ export function calledRows(groups) {
 export function calledByClient(rows, { limit = 6 } = {}) {
   return rows
     .filter((r) => r.share != null)
-    .sort((a, b) => a.share - b.share || b.inCrm - a.inCrm)
+    .sort((a, b) => a.share - b.share || b.leads - a.leads)
     .slice(0, limit)
     .map((r) => ({
       id: r.id,
       name: r.name,
-      meta: `${whole(r.called)} of ${whole(r.inCrm)} new in CRM${r.noDialler ? " · no call centre" : ""}`,
+      meta: `${whole(r.called)} of ${whole(r.leads)} new leads called`,
       value: `${Math.round(r.share)}%`,
       bar: r.share,
       tone: r.share < 50 ? "danger" : "accent",
@@ -292,19 +289,20 @@ export function calledByClient(rows, { limit = 6 } = {}) {
 }
 
 /**
- * The call side of the funnel: new in the CRM, called, closed. Each step after the first carries its share of the first.
- * @returns {{stages: {key, label, count, share}[], diagnosis: {state: "problem"|"ok", title, body}} | null} null when the funnel is not cached for the range
+ * The call side of the funnel, over the reach set: new leads, called (within those leads), closed.
+ * Each step after the first carries its share of the first.
+ * @returns {{stages: {key, label, count, share}[], diagnosis: {state: "problem"|"ok", title, body}} | null} null when the funnel is not cached for the range or there were no leads
  */
 export function callFunnel(totals) {
-  if (!totals?.funnelCached || !(totals.funnelInCrm > 0)) return null;
-  const share = (n) => `${Math.round((n / totals.funnelInCrm) * 100)}%`;
+  if (!totals?.reachCached || !(totals.reachLeads > 0)) return null;
+  const share = (n) => `${Math.round((n / totals.reachLeads) * 100)}%`;
   const stages = [
-    { key: "crm", label: "New in CRM", count: totals.funnelInCrm, share: null },
-    { key: "called", label: "Called", count: totals.funnelCalled, share: share(totals.funnelCalled) },
-    { key: "closes", label: "Closed", count: totals.funnelCloses, share: share(totals.funnelCloses) },
+    { key: "leads", label: "New leads", count: totals.reachLeads, share: null },
+    { key: "called", label: "Called", count: totals.reachCalled, share: share(totals.reachCalled) },
+    { key: "closes", label: "Closed", count: totals.reachCloses, share: share(totals.reachCloses) },
   ];
-  const reached = (totals.funnelCalled / totals.funnelInCrm) * 100;
-  const facts = `${whole(totals.funnelCalled)} of ${whole(totals.funnelInCrm)} new leads in the CRM got a call (${Math.round(reached)}%).`;
+  const reached = (totals.reachCalled / totals.reachLeads) * 100;
+  const facts = `${whole(totals.reachCalled)} of ${whole(totals.reachLeads)} new leads got a call (${Math.round(reached)}%).`;
   const diagnosis = reached < 50
     ? { state: "problem", title: "Problem found: calling", body: `${facts} Leads that are never called cannot close.` }
     : { state: "ok", title: "Calling is keeping up", body: facts };
@@ -343,9 +341,9 @@ export function buyerFinding({ current, previous, preset, rows }) {
  * @returns {{lead: string, rest: string} | null}
  */
 export function coachFinding({ current, previous, preset }) {
-  const share = current?.funnelCached ? percent(current.funnelCalled, current.funnelInCrm) : null;
+  const share = current?.reachCached ? percent(current.reachCalled, current.reachLeads) : null;
   if (share == null) return null;
-  const before = previous?.funnelCached ? percent(previous.funnelCalled, previous.funnelInCrm) : null;
+  const before = previous?.reachCached ? percent(previous.reachCalled, previous.reachLeads) : null;
   const against = AGAINST[preset];
   const lead = `${Math.round(share)}% of new leads got a call`;
   if (before == null || !against) return { lead, rest: "." };
