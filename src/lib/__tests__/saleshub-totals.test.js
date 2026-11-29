@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { sumCallStats, mergeDailyCalls, windowCallSeries, windowCallTotals } from "../saleshub-totals";
+import { agencyCallGroups, overviewCountLine, sumCallStats, mergeDailyCalls, windowCallSeries, windowCallTotals } from "../saleshub-totals";
 
 const clientGroups = [
   {
@@ -108,9 +108,31 @@ describe("sumCallStats", () => {
     expect(totals.transfers).toBe(1998);
   });
 
-  it("counts a client as active off call_stats.total_calls, not the windowed daily sum", () => {
-    const totals = sumCallStats(clientGroups, "all", "maximum");
+  it("counts a client off the windowed daily calls, as the Dashboard keeps its rows", () => {
+    expect(sumCallStats(clientGroups, "all", "maximum").clients).toBe(2);
+    // call_stats says 999 but the window's days have no calls: not counted, as the Dashboard drops the row.
+    const quiet = { id: "g3", hotprospector: { call_stats: { total_calls: 999 }, daily_calls: [] } };
+    expect(sumCallStats([...clientGroups, quiet], "all", "maximum").clients).toBe(2);
+  });
+});
 
-    expect(totals.clients).toBe(2);
+describe("the agency's call set (QA round 3, F5)", () => {
+  const paused = { id: "p", client_status: "Inactive", hotprospector: { call_stats: { total_calls: 1, leads_with_calls: 1 }, daily_calls: [{ date: "2026-08-13", calls: 1, inbound: 0, talk_min: 1, called: 1 }] } };
+  const noDialler = { id: "n", call_log_provider: "none", hotprospector: { call_stats: { total_calls: 9, leads_with_calls: 9 }, daily_calls: [{ date: "2026-08-13", calls: 9, inbound: 0, talk_min: 9, called: 9 }] } };
+
+  it("is the active clients with a call centre", () => {
+    expect(agencyCallGroups([...clientGroups, paused, noDialler]).map((g) => g.id)).toEqual(["g1", "g2"]);
+  });
+
+  it("leaves a paused client and one with no call centre out of the agency totals, not out of its own", () => {
+    const all = sumCallStats([...clientGroups, paused, noDialler], "all", "maximum");
+    expect(all).toMatchObject({ clients: 2, calls: 12, called: 70 });
+    expect(mergeDailyCalls([...clientGroups, paused, noDialler], "all").find((d) => d.date === "2026-08-13").calls).toBe(8);
+    expect(sumCallStats([...clientGroups, paused], "p", "maximum").calls).toBe(1);
+  });
+
+  it("says what the Dashboard's rows count", () => {
+    expect(overviewCountLine(19, 20)).toBe("19 of 20 active clients with a call centre made calls in this range");
+    expect(overviewCountLine(1, 1)).toBe("1 active client with a call centre, all with calls in this range");
   });
 });

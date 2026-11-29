@@ -19,7 +19,7 @@ import { useRememberViewCatalogue } from "@/lib/view-catalogues"
 import { apiRequest } from "@/lib/api"
 import { STORAGE_KEYS } from "@/lib/constants"
 import { presetToDateRange } from "@/lib/date-utils"
-import { windowCallSeries, windowCallTotals } from "@/lib/saleshub-totals"
+import { agencyCallGroups, overviewCountLine, windowCallSeries, windowCallTotals } from "@/lib/saleshub-totals"
 import { Sparkline } from "@/components/ui/sparkline"
 import { scopeHasCallCentre, groupsWithoutCallCentre } from "@/lib/call-centre-availability"
 import { CallCentreUnavailable } from "@/components/callcenter/CallCentreUnavailable"
@@ -1283,13 +1283,15 @@ export function CallCentreContent({
   // this view only — clientGroups/overviewRows themselves are untouched, so the
   // Leads/Members tabs (which don't read overviewRows) are unaffected. This just
   // narrows what the Overview table (and its derived stat cards) renders.
+  // The agency view rows the clients Bird's Eye counts: active, with a call centre (saleshub-totals).
+  const agencyIds = useMemo(() => new Set(agencyCallGroups(clientGroups).map((g) => g.id)), [clientGroups])
   const filteredOverview = useMemo(
     () =>
       (selectedClientGroup === "all"
-        ? overviewRows
+        ? overviewRows.filter((r) => agencyIds.has(r.id))
         : overviewRows.filter((r) => r.id === selectedClientGroup)
       ).filter((r) => r.total_calls > 0),
-    [overviewRows, selectedClientGroup],
+    [overviewRows, selectedClientGroup, agencyIds],
   )
 
   // The selected client's GHL location id (drives the Leads fetch); null for "all".
@@ -1750,6 +1752,10 @@ export function CallCentreContent({
               four and hid three; each of these carries its own fetch, so the
               hidden ones were work nobody asked for. */}
           <PageTabPanel id={TABLE_PANEL_ID} label="Sales Hub table" className={fill ? "mt-4 flex min-h-0 flex-1 flex-col" : "mt-4"}>
+            {activeTab === "overview" && showGroupFilter && selectedClientGroup === "all" && !groupsLoading && (
+              // Says what the rows count, in the words Bird's Eye uses for the same clients.
+              <p className="mb-2 shrink-0 text-[12px] text-pd-muted">{overviewCountLine(filteredOverview.length, agencyIds.size)}</p>
+            )}
             {activeTab === "overview" && showGroupFilter && (
               // One row per client, windowed KPIs — click to drill into Leads.
               <StyledTable

@@ -7,13 +7,13 @@
 // called step, and each client's per-day call series from Hot Prospector).
 
 import { change, comparisonLabel, previousValues, previousWindow } from "./birds-eye";
-import { groupHasCallCentre, reachGroups } from "./call-centre-availability";
+import { reachGroups } from "./call-centre-availability";
 import { activeGroups } from "./client-status";
 import { presetToDateRange } from "./date-utils";
 import { aggregatePortfolio, groupMetrics } from "./portfolio-aggregate";
 import { PREVIOUS_PERIOD, bucketSeries, subtractPeriods } from "./portfolio-series";
 import { plural } from "./plural";
-import { mergeDailyCalls } from "./saleshub-totals";
+import { agencyCallGroups, mergeDailyCalls } from "./saleshub-totals";
 
 const whole = (n) => Math.round(n).toLocaleString("en-GB");
 const percent = (part, all) => (all > 0 ? (part / all) * 100 : null);
@@ -184,7 +184,7 @@ export function cheapestClients(rows, { limit = 6, money = (n) => String(n) } = 
 // ── Sales Coach ─────────────────────────────────────────────────────────────
 
 /** The active clients that have a call centre: the only ones Sales Coach has anything to say about. */
-export const callCentreGroups = (groups) => activeGroups(groups).filter(groupHasCallCentre);
+export const callCentreGroups = agencyCallGroups;
 
 /** Sums a run of daily call rows. */
 const sumDays = (days) => days.reduce((acc, d) => ({ calls: acc.calls + (d.calls ?? 0), talk: acc.talk + (d.talk_min ?? 0), called: acc.called + (d.called ?? 0) }), { calls: 0, talk: 0, called: 0 });

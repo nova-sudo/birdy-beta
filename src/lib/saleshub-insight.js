@@ -12,10 +12,9 @@
 // the figures and names inside a sentence. `strong: true` marks a part for
 // that treatment.
 
-import { activeGroups } from "./client-status";
 import { groupHasCallCentre } from "./call-centre-availability";
 import { plural } from "./plural";
-import { sumCallStats, windowCallTotals } from "./saleshub-totals";
+import { agencyCallGroups, sumCallStats, windowCallTotals } from "./saleshub-totals";
 
 const plain = (text) => ({ text, strong: false });
 const strong = (text) => ({ text, strong: true });
@@ -50,7 +49,8 @@ export function buildSalesInsight(totals) {
   // Only worth saying across a portfolio — scoped to one client it would read
   // as "across 1 client", which tells the reader nothing they can't see.
   if (t.clients > 1) {
-    parts.push(plain(" across "), strong(plural(t.clients, "client", "clients", count)));
+    // The same clients the Dashboard lists: active, with a call centre, with calls in the window.
+    parts.push(plain(" across "), strong(plural(t.clients, "active client", "active clients", count)));
   }
 
   parts.push(plain(" this period: "), strong(`${count(t.outbound)} outbound`));
@@ -93,16 +93,15 @@ function perCallDuration(talkMinutes, calls) {
  */
 function clientRows(clientGroups, selectedClientGroup, datePreset) {
   const groups = clientGroups ?? [];
+  // Paused clients stay off the agency view, as on Bird's Eye, or "the N clients with 50+ leads" counts
+  // clients the reader can't see (QA round 2, C10). A client with no call centre has none of these
+  // caches; it would land in every ranking as a zero. agencyCallGroups is that set (QA round 3, F5).
   const scoped =
     selectedClientGroup && selectedClientGroup !== "all"
-      ? groups.filter((g) => g.id === selectedClientGroup)
-      : // Paused clients stay off the agency view, as on Bird's Eye, or "the N clients with
-        // 50+ leads" counts clients the reader can't see (QA round 2, C10).
-        activeGroups(groups);
+      ? groups.filter((g) => g.id === selectedClientGroup).filter(groupHasCallCentre)
+      : agencyCallGroups(groups);
 
-  // A client with no call centre has none of these caches; it would land in
-  // every ranking as a zero and be named as the worst performer for it.
-  return scoped.filter(groupHasCallCentre).map((g) => {
+  return scoped.map((g) => {
     const hp = g.hotprospector ?? {};
     const daily = windowCallTotals(hp.daily_calls, datePreset);
     return {
@@ -149,7 +148,7 @@ export function buildSalesFindings(clientGroups, selectedClientGroup = "all", da
         // nothing it was ranked against.
         plain(
           reachable.length > 1
-            ? `: the lowest of the ${count(reachable.length)} clients with ${REACH_MIN_LEADS}+ leads there.`
+            ? `: the lowest of the ${count(reachable.length)} active clients with ${REACH_MIN_LEADS}+ leads there.`
             : "."
         ),
       ],

@@ -1,3 +1,5 @@
+import { groupHasCallCentre } from "./call-centre-availability";
+import { activeGroups } from "./client-status";
 import { presetToDateRange } from "./date-utils";
 
 // The Sales Hub's figures, summed straight from the client groups already on
@@ -26,10 +28,29 @@ import { presetToDateRange } from "./date-utils";
 //     upstream field, already 1:1 with total_calls on their side — no
 //     version of it lives in daily_calls to switch to anyway.
 
+/**
+ * The clients the agency's call figures count: active, with a call centre. One set for Sales Coach's
+ * Bird's Eye (tiles, chart, briefing, cards) and its Dashboard rows, the set the Portfolio Dashboard
+ * rolls up too, so "N clients" means the same thing everywhere (QA round 3, F5). A paused client still
+ * dialling, or one marked "no call centre", stays out.
+ */
+export const agencyCallGroups = (clientGroups) => activeGroups(clientGroups ?? []).filter(groupHasCallCentre);
+
+/**
+ * The line over the Sales Coach Dashboard's client rows: what they count.
+ * @param {number} shown rows with calls in the range
+ * @param {number} total active clients with a call centre
+ */
+export function overviewCountLine(shown, total) {
+  const set = `${total} active ${total === 1 ? "client" : "clients"} with a call centre`;
+  return shown === total ? `${set}, all with calls in this range` : `${shown} of ${set} made calls in this range`;
+}
+
+/** One client when one is picked (whatever its status), else the agency's set above. */
 function scopedGroups(clientGroups, selectedClientGroup) {
   return selectedClientGroup && selectedClientGroup !== "all"
     ? (clientGroups ?? []).filter((g) => g.id === selectedClientGroup)
-    : (clientGroups ?? []);
+    : agencyCallGroups(clientGroups);
 }
 
 /**
@@ -76,8 +97,10 @@ export function sumCallStats(clientGroups, selectedClientGroup, datePreset) {
   const windowed = scoped.reduce(
     (acc, g) => {
       const cs = g.hotprospector?.call_stats ?? {};
+      // A client counts when it made calls in the window, by the same daily series the calls are summed
+      // from and the Dashboard's rows are kept by, so "across N clients" is the Dashboard's row count.
       return {
-        clients: acc.clients + ((cs.total_calls ?? 0) > 0 ? 1 : 0),
+        clients: acc.clients + (windowCallTotals(g.hotprospector?.daily_calls, datePreset).calls > 0 ? 1 : 0),
         called: acc.called + (cs.leads_with_calls ?? 0),
         transfers: acc.transfers + (cs.transfers ?? 0),
       };
