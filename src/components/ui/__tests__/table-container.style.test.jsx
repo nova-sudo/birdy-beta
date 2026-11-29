@@ -43,11 +43,14 @@ describe("StyledTable style", () => {
     for (const td of cellsOf("Alpha")) expect(td.className).toContain(TABLE_ROW_H_TALL)
   })
 
-  it("right-aligns figures with tabular numbers", () => {
+  it("left-aligns figures, with tabular numbers", () => {
     render(<StyledTable columns={columns} data={data} />)
     const td = screen.getByText(/20\.00/).closest("td")
-    expect(td.className).toContain("text-right")
+    expect(td.className).not.toContain("text-right")
     expect(td.className).toContain("tabular-nums")
+    expect(td.querySelector(".justify-end")).toBeNull()
+    const head = screen.getAllByRole("columnheader").map((th) => th.innerHTML).join("")
+    expect(head).not.toMatch(/flex-row-reverse|justify-end/)
   })
 
   it("shows the shared empty state when there are no rows", () => {

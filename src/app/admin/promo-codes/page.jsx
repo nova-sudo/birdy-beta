@@ -295,7 +295,7 @@ function PromoCodesTable({ codes, loading, onDelete }) {
               <TableHead className={TH}>Discount</TableHead>
               <TableHead className={TH}>Applies to</TableHead>
               <TableHead className={TH}>Status</TableHead>
-              <TableHead className={`${TH} text-right`}>Uses</TableHead>
+              <TableHead className={TH}>Uses</TableHead>
               <TableHead className={TH}>Expires</TableHead>
               <TableHead className={`${TH} w-10`} />
             </TableRow>
@@ -330,7 +330,7 @@ function PromoCodesTable({ codes, loading, onDelete }) {
                     {c.status}
                   </Badge>
                 </TableCell>
-                <TableCell className="text-right tabular-nums text-sm text-pd-body">
+                <TableCell className="tabular-nums text-sm text-pd-body">
                   {c.uses}{!c.unlimited_stock && c.stock ? ` / ${c.stock}` : ""}
                 </TableCell>
                 <TableCell className="text-xs text-pd-subtle whitespace-nowrap">{fmtDate(c.expires_at)}</TableCell>

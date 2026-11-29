@@ -134,11 +134,11 @@ export default function AgenciesTable({ agencies, loading, onViewChats, onDelete
             <TableRow className="border-b border-pd-border hover:bg-pd-table-head">
               <TableHead className={TH}>Owner / Agency</TableHead>
               <TableHead className={TH}>Plan</TableHead>
-              <TableHead className={`${TH} text-right`}>Clients</TableHead>
-              <TableHead className={`${TH} text-right`}>Leads</TableHead>
-              <TableHead className={`${TH} text-right`}>AI queries</TableHead>
+              <TableHead className={TH}>Clients</TableHead>
+              <TableHead className={TH}>Leads</TableHead>
+              <TableHead className={TH}>AI queries</TableHead>
               <TableHead className={TH}>Last active</TableHead>
-              <TableHead className={`${TH} text-right`}>Actions</TableHead>
+              <TableHead className={TH}>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -170,7 +170,7 @@ export default function AgenciesTable({ agencies, loading, onViewChats, onDelete
                 <TableCell>
                   <Badge className={`text-[11px] font-bold ${PLAN_STYLES[a.plan] || PLAN_STYLES.Free}`}>{a.plan}</Badge>
                 </TableCell>
-                <TableCell className="text-right tabular-nums text-sm text-pd-body">
+                <TableCell className="tabular-nums text-sm text-pd-body">
                   {/* Used / allowed. The allowance is the override when an admin
                       has set one, otherwise what the plan gives. */}
                   <span>{a.sub_accounts.toLocaleString()}</span>
@@ -184,11 +184,11 @@ export default function AgenciesTable({ agencies, loading, onViewChats, onDelete
                     </span>
                   )}
                 </TableCell>
-                <TableCell className="text-right tabular-nums text-sm text-pd-body">{a.leads.toLocaleString()}</TableCell>
-                <TableCell className="text-right tabular-nums text-sm text-pd-body">{a.ai_queries.toLocaleString()}</TableCell>
+                <TableCell className="tabular-nums text-sm text-pd-body">{a.leads.toLocaleString()}</TableCell>
+                <TableCell className="tabular-nums text-sm text-pd-body">{a.ai_queries.toLocaleString()}</TableCell>
                 <TableCell className="text-xs text-pd-subtle">{relative(a.last_active)}</TableCell>
                 <TableCell>
-                  <div className="flex items-center justify-end gap-1.5">
+                  <div className="flex items-center gap-1.5">
                     <Button
                       variant="outline"
                       size="xs"

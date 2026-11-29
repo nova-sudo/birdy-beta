@@ -84,7 +84,7 @@ function ZoneBadges({ row }) {
 }
 
 const None = () => <span className="text-xs text-muted-foreground">None</span>
-const Num = ({ className, children }) => <span className={cn("num block text-right", className)}>{children}</span>
+const Num = ({ className, children }) => <span className={cn("num block", className)}>{children}</span>
 
 function Change({ card }) {
   if (!card) return <Num className="text-muted-foreground">–</Num>
@@ -163,10 +163,10 @@ export function ReportClients({ cards, alerts, problems, nameOf, actions, previe
     () => [
       { id: "client", header: "Client", enableSorting: false, cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
       { id: "zone", header: "Zone", enableSorting: false, cell: ({ row }) => <ZoneBadges row={row.original} /> },
-      { id: "previous", header: "Last week", enableSorting: false, meta: { align: "right" }, cell: ({ row }) => <Num>{row.original.card ? cplText(row.original.card, "previous_cpl") : "–"}</Num> },
-      { id: "current", header: "This week", enableSorting: false, meta: { align: "right" }, cell: ({ row }) => <Num>{row.original.card ? cplText(row.original.card) : "–"}</Num> },
-      { id: "change", header: "Change", enableSorting: false, meta: { align: "right" }, cell: ({ row }) => <Change card={row.original.card} /> },
-      { id: "leads", header: "Leads", enableSorting: false, meta: { align: "right" }, cell: ({ row }) => <Num>{count(row.original.card?.leads)}</Num> },
+      { id: "previous", header: "Last week", enableSorting: false, cell: ({ row }) => <Num>{row.original.card ? cplText(row.original.card, "previous_cpl") : "–"}</Num> },
+      { id: "current", header: "This week", enableSorting: false, cell: ({ row }) => <Num>{row.original.card ? cplText(row.original.card) : "–"}</Num> },
+      { id: "change", header: "Change", enableSorting: false, cell: ({ row }) => <Change card={row.original.card} /> },
+      { id: "leads", header: "Leads", enableSorting: false, cell: ({ row }) => <Num>{count(row.original.card?.leads)}</Num> },
       { id: "problems", header: "Problems", enableSorting: false, cell: ({ row }) => <ProblemsCell row={row.original} /> },
       { id: "changes", header: "Changes", enableSorting: false, cell: ({ row }) => <ChangesCell card={row.original.card} preview={preview} /> },
     ],

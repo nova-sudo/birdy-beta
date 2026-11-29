@@ -142,10 +142,10 @@ function AccountsTable({ test, currency, onAction }) {
           <tr>
             <th className={cn(TABLE_TH)}>Account</th>
             <th className={cn(TABLE_TH)}>Status</th>
-            <th className={cn(TABLE_TH, "text-right")}>Spend</th>
-            <th className={cn(TABLE_TH, "text-right")}>Leads</th>
-            <th className={cn(TABLE_TH, "text-right")}>CPL</th>
-            <th className={cn(TABLE_TH, "text-right")}>{isImage ? "CTR" : "Hook"}</th>
+            <th className={TABLE_TH}>Spend</th>
+            <th className={TABLE_TH}>Leads</th>
+            <th className={TABLE_TH}>CPL</th>
+            <th className={TABLE_TH}>{isImage ? "CTR" : "Hook"}</th>
             <th className={cn(TABLE_TH)}>Progress</th>
             <th className={cn(TABLE_TH)} aria-label="Actions" />
           </tr>
@@ -165,14 +165,14 @@ function AccountsTable({ test, currency, onAction }) {
                 <td className={cn(TABLE_TD)}>
                   <Badge tone={b.tone} size="sm">{b.label}</Badge>
                 </td>
-                <td className={cn(TABLE_TD, "text-right tabular-nums")}>{money(ad.score?.spend, cur)}</td>
-                <td className={cn(TABLE_TD, "text-right tabular-nums")}>{num(ad.score?.leads) ?? 0}</td>
-                <td className={cn(TABLE_TD, "text-right tabular-nums")}>{formatCpl(ad.score, cur)}</td>
-                <td className={cn(TABLE_TD, "text-right tabular-nums")}>
+                <td className={cn(TABLE_TD, "tabular-nums")}>{money(ad.score?.spend, cur)}</td>
+                <td className={cn(TABLE_TD, "tabular-nums")}>{num(ad.score?.leads) ?? 0}</td>
+                <td className={cn(TABLE_TD, "tabular-nums")}>{formatCpl(ad.score, cur)}</td>
+                <td className={cn(TABLE_TD, "tabular-nums")}>
                   {isImage ? pct(ad.score?.ctr) : pct(ad.score?.hook_rate)}
                 </td>
                 <td className={cn(TABLE_TD, "text-xs text-muted-foreground")}>{fp ? fp.label : ""}</td>
-                <td className={cn(TABLE_TD, "text-right")}>
+                <td className={TABLE_TD}>
                   {ad.post_state === "failed" ? (
                     <Button variant="outline" size="sm" title={errorText(ad.post_error)} onClick={() => onAction(ad, "retry")}>
                       Retry

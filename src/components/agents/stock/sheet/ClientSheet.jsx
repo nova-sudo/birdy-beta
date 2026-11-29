@@ -75,7 +75,7 @@ export function BirdyChip({ chip }) {
   }
 }
 
-const Num = ({ children, className }) => <span className={cn("block text-right font-display tabular-nums", className)}>{children}</span>
+const Num = ({ children, className }) => <span className={cn("block font-display tabular-nums", className)}>{children}</span>
 
 /**
  * The Media Buying sheet: every client on one table, with what Birdy wants from you in the last
@@ -120,12 +120,12 @@ export function ClientSheet({ rows, view, onOpen }) {
             setSort(key)
           }}
           className={cn(
-            "inline-flex w-full cursor-pointer items-center justify-end gap-1 rounded-control-sm outline-none hover:text-foreground focus-visible:shadow-focus",
+            "inline-flex cursor-pointer items-center gap-1 rounded-control-sm outline-none hover:text-foreground focus-visible:shadow-focus",
             on && "text-foreground"
           )}
         >
-          <Arrow aria-hidden className="size-3.5" />
           {col.label}
+          <Arrow aria-hidden className="size-3.5" />
         </button>
       )
     }
@@ -165,14 +165,14 @@ export function ClientSheet({ rows, view, onOpen }) {
             <span data-cell="client" className="font-medium">{row.original.name}</span>
           ),
       },
-      { id: "leads", header: head("leads"), enableSorting: false, meta: { align: "right", label: "Leads" }, cell: figure((r) => <Num>{r.leads == null ? "—" : Number(r.leads).toLocaleString("en-GB")}</Num>) },
+      { id: "leads", header: head("leads"), enableSorting: false, meta: { label: "Leads" }, cell: figure((r) => <Num>{r.leads == null ? "—" : Number(r.leads).toLocaleString("en-GB")}</Num>) },
       {
         id: "cpl",
         header: head("cpl"),
         enableSorting: false,
-        meta: { align: "right", label: "CPL" },
+        meta: { label: "CPL" },
         cell: figure((r) => (
-          <span className="flex justify-end">
+          <span className="flex">
             <CplChip row={r} />
           </span>
         )),
@@ -181,7 +181,7 @@ export function ClientSheet({ rows, view, onOpen }) {
         id: "spend",
         header: head("spend"),
         enableSorting: false,
-        meta: { align: "right", label: "Ad spend" },
+        meta: { label: "Ad spend" },
         cell: ({ row }) =>
           row.original.noFigures ? <Num className="text-muted-foreground">No figures</Num> : <Num>{cash(row.original.spend, row.original.currency) ?? "—"}</Num>,
       },

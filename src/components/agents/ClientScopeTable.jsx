@@ -53,7 +53,7 @@ function TargetField({ client, watched, agentId }) {
   // Only a watched client needs one: activation wants a target on every watched client.
   const missing = watched && draft.trim() === ""
   return (
-    <div className="flex w-24 flex-col items-end gap-0.5">
+    <div className="flex w-24 flex-col items-start gap-0.5">
       <div className="relative w-full">
         <span
           aria-hidden
@@ -77,7 +77,7 @@ function TargetField({ client, watched, agentId }) {
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur()
           }}
-          className="pl-7 text-right font-mono"
+          className="pl-7 font-mono"
         />
       </div>
       {state === "error" && <span className="text-xs text-danger-ink">Not saved</span>}
@@ -116,7 +116,7 @@ function CapField({ client, enabled, cap, globalCap, onCapChange }) {
       onKeyDown={(e) => {
         if (e.key === "Enter") e.currentTarget.blur()
       }}
-      className="w-24 text-right font-mono"
+      className="w-24 font-mono"
     />
   )
 }
@@ -205,8 +205,8 @@ export function ClientScopeTable({
         >
           <span className="w-4" />
           <span className="flex-1">Client</span>
-          <span className="w-24 text-right">CPL target</span>
-          <span className="w-24 text-right">Max pauses/day</span>
+          <span className="w-24">CPL target</span>
+          <span className="w-24">Max pauses/day</span>
         </div>
         <ul className="divide-y divide-divider">
           {visible.map((client) => {

@@ -11,7 +11,8 @@
 //   header row       44px      cell padding                           20px either side
 //   header text      12px, semibold, uppercase, 0.05em tracking, muted grey, on the canvas grey
 //   body text        14px regular, secondary ink; the name column semibold in full ink
-//   numbers          right-aligned, tabular figures
+//   alignment        every column left-aligned, headers and cells, numbers and actions too
+//   numbers          tabular figures
 //   separator        a 1px soft rule under each row; no zebra
 //   hover            the whole row turns one grey at once, no fade, pinned cells included
 //   card             12px radius, 1px line, the card shadow, white
@@ -57,7 +58,7 @@ export const TABLE_NAME_TEXT = "text-sm font-semibold text-by-text";
 /** Second line under a name. */
 export const TABLE_SUB_TEXT = "text-[12px] font-normal text-by-muted";
 /** A figure column. */
-export const TABLE_NUM = "text-right tabular-nums";
+export const TABLE_NUM = "tabular-nums";
 
 /** The rule under every body row. */
 export const TABLE_ROW_RULE = "border-b border-by-line-soft";

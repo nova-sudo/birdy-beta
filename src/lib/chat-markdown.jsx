@@ -43,12 +43,14 @@ export const mdComponents = {
   ),
   thead: ({ children }) => <thead className="bg-pd-table-head">{children}</thead>,
   tr: ({ children }) => <tr className="border-b border-pd-divider last:border-0">{children}</tr>,
+  // Every table column is left-aligned. GFM's `:--:` / `--:` alignment arrives as an inline style; these
+  // renderers take only `children`, so it is dropped.
   th: ({ children }) => (
     <th className="px-3 py-2 text-left text-[11px] font-bold text-pd-faint uppercase tracking-[.04em]">
       {children}
     </th>
   ),
-  td: ({ children }) => <td className="px-3 py-2 text-xs tabular-nums">{children}</td>,
+  td: ({ children }) => <td className="px-3 py-2 text-left text-xs tabular-nums">{children}</td>,
   blockquote: ({ children }) => (
     <blockquote className="border-l-4 border-pd-primary bg-pd-primary-tint/60 pl-4 py-2 my-3 rounded-r-xl text-sm text-pd-body">
       {children}

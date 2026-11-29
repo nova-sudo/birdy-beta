@@ -95,7 +95,7 @@ export function TrustTable({ agentId, className }) {
                 <th scope="col" className={cn(TABLE_TH)}>Rule</th>
                 <th scope="col" className={cn(TABLE_TH)}>Mode</th>
                 <th scope="col" className={cn(TABLE_TH)}>Recent decisions</th>
-                <th scope="col" className={cn(TABLE_TH, "text-right")}>Approved</th>
+                <th scope="col" className={TABLE_TH}>Approved</th>
               </tr>
             </thead>
             <tbody>
@@ -123,7 +123,7 @@ export function TrustTable({ agentId, className }) {
                     <td className={cn(TABLE_TD)}>
                       <TrustSquares last10={last10} />
                     </td>
-                    <td className={cn(TABLE_TD, "text-right font-mono tabular-nums text-foreground")}>
+                    <td className={cn(TABLE_TD, "font-mono tabular-nums text-foreground")}>
                       {last10.length ? `${ok} / ${last10.length}` : <span className="text-muted-foreground">–</span>}
                     </td>
                   </tr>

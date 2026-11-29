@@ -374,7 +374,7 @@ describe("Bytes shell and toolbar", () => {
     expect(trigger.className).toContain("w-20")
   })
 
-  it("right-aligns a number column's head: meta.align on a string header, or align on DataTableColumnHeader", () => {
+  it("left-aligns a number column's head too: meta.align and align on DataTableColumnHeader are ignored", () => {
     const aligned = [
       columns[0],
       { ...columns[2], meta: { label: "Spend", align: "right" } },
@@ -388,14 +388,14 @@ describe("Bytes shell and toolbar", () => {
     const [name, spend, leads] = within(table()).getAllByRole("columnheader")
     expect(name.className).not.toContain("text-right")
     expect(name.querySelector("[data-ds='column-header']").className).not.toContain("justify-end")
-    expect(spend.className).toContain("text-right")
-    expect(spend.querySelector("[data-ds='column-header']").className).toContain("justify-end")
-    expect(leads.querySelector("[data-ds='column-header']").className).toContain("justify-end")
+    expect(spend.className).not.toContain("text-right")
+    expect(spend.querySelector("[data-ds='column-header']").className).not.toContain("justify-end")
+    expect(leads.querySelector("[data-ds='column-header']").className).not.toContain("justify-end")
     // Still sortable.
     expect(within(spend).getByRole("button", { name: "Spend" })).toBeInTheDocument()
   })
 
-  it("leads a column head with its icon, inside the sort button and inside a right-aligned head", () => {
+  it("leads a column head with its icon, inside the sort button, left-aligned even when align is right", () => {
     const withIcons = [
       {
         accessorKey: "name",
@@ -418,7 +418,7 @@ describe("Bytes shell and toolbar", () => {
     const sortButton = within(leads).getByRole("button", { name: "Leads" })
     expect(within(sortButton).getByTestId("leads-icon")).toBeInTheDocument()
     expect(sortButton.firstElementChild).toHaveAttribute("data-slot", "column-header-icon")
-    expect(leads.querySelector("[data-ds='column-header']").className).toContain("justify-end")
+    expect(leads.querySelector("[data-ds='column-header']").className).not.toContain("justify-end")
   })
 
   it("keeps the column heads while loading, with skeleton rows in the body", () => {
