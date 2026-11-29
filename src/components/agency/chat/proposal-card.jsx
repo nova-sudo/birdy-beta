@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, CalendarClock, Check, Clock, Hash, Undo2, X } from "lucide-react";
+import { ArrowUpRight, CalendarClock, Check, CircleAlert, Clock, Hash, Undo2, X } from "lucide-react";
 import { AgentAvatar, Button, Card, Notice, Pill, cn } from "@/components/by";
 import { AGENTS, agentInfo } from "@/lib/agent-route";
 import { PROPOSAL_STATUSES, SUB_AGENT_KIND, applyProposal, dismissProposal, proposalErrorMessage, receiptLine, undoErrorMessage, undoProposal } from "@/lib/proposals-api";
@@ -24,6 +24,17 @@ export function approvedChatClient(proposal) {
   if (!proposal?.client_group_id) return null;
   if (proposal.agent === "birdy" || proposal.kind === SLACK_REPORT_KIND) return null;
   return proposal.client_group_id;
+}
+
+/**
+ * Why an approved change was not made, in words, or null when nothing stopped it. The server keeps it on the
+ * proposal as `blocked_reason` ({code, message}), e.g. Meta budget changes while the Budgets permission is off.
+ */
+export function blockedReason(proposal) {
+  const r = proposal?.blocked_reason;
+  if (!r) return null;
+  if (typeof r === "string") return r.trim() || null;
+  return typeof r.message === "string" && r.message.trim() ? r.message.trim() : "It was refused before the change was made.";
 }
 
 /** The address of the owning agent's own chat, opened on the conversation the change went to. */
@@ -72,7 +83,10 @@ export function ProposalCard({ proposal, onUpdate }) {
         const res = await applyProposal(proposal.id);
         const sessionId = res?.session_id ?? null;
         if (sessionId && SECTION_OF[proposal.agent] && proposal.agent !== "birdy") rememberSectionChat(SECTION_OF[proposal.agent], sessionId);
-        onUpdate?.({ status: "approved", session_id: sessionId ?? proposal.session_id ?? null, receipt: receiptLine(res?.reply) });
+        // The run may have been refused (blocked_reason on the proposal the reply carries back).
+        const back = (res?.proposals ?? []).find((p) => p?.id === proposal.id);
+        const blocked = back?.blocked_reason ?? res?.blocked_reason ?? null;
+        onUpdate?.({ status: "approved", session_id: sessionId ?? proposal.session_id ?? null, receipt: receiptLine(res?.reply), ...(blocked ? { blocked_reason: blocked } : {}) });
       } else {
         await dismissProposal(proposal.id);
         onUpdate?.({ status: "dismissed" });
@@ -88,7 +102,8 @@ export function ProposalCard({ proposal, onUpdate }) {
     const approved = status === "approved" || status === "undone";
     const undone = status === "undone" || (approved && proposal.undone === true);
     const expired = status === "expired";
-    const canUndo = approved && !undone && proposal.can_undo === true;
+    const blocked = approved && !undone ? blockedReason(proposal) : null;
+    const canUndo = approved && !undone && !blocked && proposal.can_undo === true;
     return (
       <Card className={cn("flex flex-col gap-2 px-3.5 py-3", (!approved || undone) && "opacity-[0.62]")}>
         <div className="flex items-center gap-2 text-by-body-sm">
@@ -97,8 +112,17 @@ export function ProposalCard({ proposal, onUpdate }) {
           {status === "dismissed" && <Pill tone="neutral" dot={false}><X aria-hidden="true" className="size-3" />Declined</Pill>}
           {expired && <Pill tone="neutral" dot={false}><Clock aria-hidden="true" className="size-3" />Lapsed</Pill>}
           {undone && <Pill tone="neutral" dot={false}><Undo2 aria-hidden="true" className="size-3" />Undone</Pill>}
+          {blocked && <Pill tone="danger" dot={false}><CircleAlert aria-hidden="true" className="size-3" />Not made</Pill>}
         </div>
-        {approved ? (
+        {blocked ? (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-by-body-sm text-by-text-2">
+            <CircleAlert aria-hidden="true" className="size-[15px] shrink-0 text-by-danger" />
+            <span className="min-w-0 flex-1">You approved it, but it wasn’t made: {blocked}</span>
+            <Link href={ownerChatHref(proposal.agent, proposal.session_id, approvedChatClient(proposal))} className="inline-flex items-center gap-1 font-semibold text-by-accent hover:underline">
+              Open {owner.name}’s chat<ArrowUpRight aria-hidden="true" className="size-3.5" />
+            </Link>
+          </div>
+        ) : approved ? (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-by-body-sm text-by-text-2">
             {undone ? <Undo2 aria-hidden="true" className="size-[15px] shrink-0 text-by-muted" /> : <Check aria-hidden="true" className="size-[15px] shrink-0 text-by-success" />}
             <span className="min-w-0 flex-1">

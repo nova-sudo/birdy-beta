@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import "@/components/by/__tests__/jsdom"
-import { ReplyProposals, approvedChatClient } from "../chat/proposal-card"
+import { ReplyProposals, approvedChatClient, blockedReason } from "../chat/proposal-card"
 
 const calls = { apply: vi.fn(), dismiss: vi.fn(), undo: vi.fn(), patch: vi.fn(), approve: vi.fn(), reject: vi.fn() }
 const remember = vi.fn()
@@ -208,6 +208,30 @@ describe("a sub-agent proposal, one question at a time (B3)", () => {
     render(<ReplyProposals proposals={[SUB({ status: "approved", payload: { sub_agent: { ...RECORD, status: "active" } } }), SUB({ id: "p8", status: "dismissed" })]} />)
     expect(screen.getByRole("link", { name: /See it in Context/ })).toHaveAttribute("href", "/media-buyer/context#sub-agents")
     expect(screen.getByText("Declined. Nothing was saved.")).toBeInTheDocument()
+  })
+})
+
+describe("an approved change that was refused", () => {
+  it("says why it wasn't made instead of a success line, with no Undo", () => {
+    render(<ReplyProposals proposals={[P({ status: "approved", can_undo: true, blocked_reason: { code: "budgets_off", message: "Budget changes are off for Marketing Guru." } })]} />)
+    expect(screen.getByText("Not made")).toBeInTheDocument()
+    expect(screen.getByText(/You approved it, but it wasn’t made: Budget changes are off for Marketing Guru\./)).toBeInTheDocument()
+    expect(screen.queryByText(/Approved by you/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /^Undo/ })).not.toBeInTheDocument()
+  })
+
+  it("keeps the refusal the approve reply carries back", async () => {
+    calls.apply.mockResolvedValue({ reply: "I couldn't.", session_id: "mb-1", proposals: [{ id: "p1", blocked_reason: { code: "budgets_off", message: "Budgets permission is off." } }] })
+    const onUpdate = vi.fn()
+    render(<ReplyProposals proposals={[P()]} onUpdate={onUpdate} />)
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }))
+    expect(onUpdate).toHaveBeenCalledWith("p1", expect.objectContaining({ status: "approved", blocked_reason: { code: "budgets_off", message: "Budgets permission is off." } }))
+  })
+
+  it("reads the reason as words", () => {
+    expect(blockedReason({ blocked_reason: "Stale" })).toBe("Stale")
+    expect(blockedReason({ blocked_reason: { code: "x" } })).toBe("It was refused before the change was made.")
+    expect(blockedReason({})).toBeNull()
   })
 })
 
