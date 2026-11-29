@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { conversationTitle, isHiddenUserMessage, markerOf, userMessageText } from "@/lib/chat-markers"
+import { conversationTitle, formState, isHiddenUserMessage, markerOf, userMessageText } from "@/lib/chat-markers"
 
 const approved = '[APPROVED_PROPOSAL] The owner approved this change, proposed by Birdy.\n<<<\n{"title": "Pause Cloud Nine ad set", "kind": "x"}\n>>>'
 
@@ -24,5 +24,15 @@ describe("chat markers", () => {
     expect(conversationTitle("[UI_RESPONSE] {\"x\":1}")).toBe("")
     expect(conversationTitle("Why did leads drop?")).toBe("Why did leads drop?")
     expect(conversationTitle(undefined)).toBe("")
+  })
+
+  it("tells whether a reply's form was answered, passed by, or is still open", () => {
+    const form = { role: "assistant", content: ":::ui\n[]\n:::" }
+    const answer = { role: "user", content: '[UI_RESPONSE] {"call_count":"5"}' }
+    expect(formState([form], 0)).toBeNull()
+    expect(formState([form, answer, { role: "assistant", content: "Analysed 5 calls." }], 0)).toBe("answered")
+    expect(formState([form, { role: "user", content: "yes, analyse 5 calls now" }], 0)).toBe("closed")
+    expect(formState([{ role: "user", content: "hi" }, form], 1)).toBeNull()
+    expect(formState(null, 0)).toBeNull()
   })
 })

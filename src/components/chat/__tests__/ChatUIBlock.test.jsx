@@ -17,6 +17,25 @@ describe("ChatUIBlock", () => {
     vi.useRealTimers()
   })
 
+  it("has no Confirm left once pressed, so a paid analysis can't be sent twice", async () => {
+    const onSubmit = vi.fn()
+    render(<ChatUIBlock fields={radio} onSubmit={onSubmit} />)
+    await userEvent.click(screen.getByRole("button", { name: /10 calls/ }))
+    await userEvent.click(screen.getByRole("button", { name: /Confirm/ }))
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole("button", { name: /Confirm/ })).toBeNull()
+    expect(screen.getByText("Answered")).toBeInTheDocument()
+  })
+
+  it("reads Answered after a reload when the next turn was its answer, and Closed when the chat moved on", () => {
+    const { rerender } = render(<ChatUIBlock fields={radio} state="answered" />)
+    expect(screen.queryByRole("button", { name: /Confirm/ })).toBeNull()
+    expect(screen.getByText("Answered")).toBeInTheDocument()
+    rerender(<ChatUIBlock fields={radio} state="closed" />)
+    expect(screen.queryByRole("button", { name: /Confirm/ })).toBeNull()
+    expect(screen.getByText(/Closed/)).toBeInTheDocument()
+  })
+
   it("sends it with Confirm, which waits for a choice", async () => {
     const onSubmit = vi.fn()
     render(<ChatUIBlock fields={radio} onSubmit={onSubmit} />)

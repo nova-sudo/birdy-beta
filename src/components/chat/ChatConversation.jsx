@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import Link from "next/link"
 import { apiRequest } from "@/lib/api"
 import { useChat, sendChatMessage, seedSessionId, markUISubmitted } from "@/lib/chat-store"
-import { isHiddenUserMessage } from "@/lib/chat-markers"
+import { formState, isHiddenUserMessage } from "@/lib/chat-markers"
 import { announceViewOps, readViewCatalogues } from "@/lib/view-catalogues"
 import { useAiCredentials } from "@/hooks/useAiCredentials"
 import { useCredits } from "@/hooks/useCredits"
@@ -436,6 +436,7 @@ export default function ChatConversation({
                   onUISubmit={handleUISubmit}
                   onSend={sendMessage}
                   submittedUIs={submittedUIs}
+                  uiState={formState(messages, i)}
                   widthClass={bubbleWidthClass}
                   onUndoDashboardOps={i === lastAppliedDashboardIndex ? onUndoDashboardOps : null}
                 />

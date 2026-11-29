@@ -38,6 +38,19 @@ export function userMessageText(content) {
 /** Whether a user turn is protocol only and stays out of the thread. */
 export const isHiddenUserMessage = (message) => message?.role === "user" && userMessageText(message.content) === null;
 
+/**
+ * Whether the forms on the reply at `index` are still open, read from the turns after it: the
+ * next user turn being a form's answer means it was answered ("answered"); any other user turn
+ * means the chat moved on and the form is closed ("closed"); no turn yet leaves it open (null).
+ * This survives a reload, where the in-memory "submitted" list starts empty.
+ */
+export function formState(messages, index) {
+  if (!Array.isArray(messages) || index < 0) return null;
+  const next = messages.slice(index + 1).find((m) => m?.role === "user");
+  if (!next) return null;
+  return markerOf(next.content) === "UI_RESPONSE" ? "answered" : "closed";
+}
+
 /** A saved conversation's title with any marker taken off: "Approved: …" for an approved proposal. */
 export function conversationTitle(title) {
   const marker = markerOf(title);

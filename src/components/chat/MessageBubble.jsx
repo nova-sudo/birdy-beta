@@ -28,6 +28,7 @@ export default function MessageBubble({
   submittedUIs,
   widthClass = "max-w-[80%]",
   onUndoDashboardOps = null,
+  uiState = null,
 }) {
   const isUser = message.role === "user"
 
@@ -108,6 +109,7 @@ export default function MessageBubble({
                       key={key}
                       fields={seg.fields}
                       disabled={submittedUIs?.has(key)}
+                      state={uiState}
                       onSubmit={(values) => onUISubmit?.(key, values)}
                     />
                   )

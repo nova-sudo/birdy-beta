@@ -17,7 +17,7 @@ import StatusBadge from "@/components/chat/blocks/StatusBadge";
 import { mdComponents } from "@/lib/chat-markdown";
 import { delatex } from "@/lib/chat-math";
 import { parseChatUI } from "@/lib/chat-ui-parser";
-import { isHiddenUserMessage, userMessageText } from "@/lib/chat-markers";
+import { formState, isHiddenUserMessage, userMessageText } from "@/lib/chat-markers";
 import { findStep, normalizeRoute, routeWorthShowing } from "@/lib/agent-route";
 import { AgentLocked } from "@/components/agency/agent-locked";
 import { ReplyProposals } from "./proposal-card";
@@ -48,7 +48,7 @@ const bubbleMd = {
 const partText = (text) => <ReactMarkdown remarkPlugins={[remarkGfm]} components={mdComponents}>{delatex(text)}</ReactMarkdown>;
 
 /** One reply's body: its text, and any form, figure or chart it carries. */
-function ReplyBody({ message, index, onUISubmit, onSend, submittedUIs, bubble = false, contentOf }) {
+function ReplyBody({ message, index, onUISubmit, onSend, submittedUIs, bubble = false, contentOf, uiState = null }) {
   const { segments } = parseChatUI(contentOf ? contentOf(message) : message.content);
   if (bubble && !segments.some((seg) => seg.type !== "text" || seg.content.trim())) return null;
   return (
@@ -57,7 +57,7 @@ function ReplyBody({ message, index, onUISubmit, onSend, submittedUIs, bubble = 
         const key = `${index}-${i}`;
         switch (seg.type) {
           case "text": return <ReactMarkdown key={key} remarkPlugins={[remarkGfm]} components={bubble ? bubbleMd : mdComponents}>{delatex(seg.content)}</ReactMarkdown>;
-          case "ui": return <ChatUIBlock key={key} fields={seg.fields} disabled={submittedUIs?.includes(key)} onSubmit={(values) => onUISubmit?.(key, values)} />;
+          case "ui": return <ChatUIBlock key={key} fields={seg.fields} disabled={submittedUIs?.includes(key)} state={uiState} onSubmit={(values) => onUISubmit?.(key, values)} />;
           case "metric": return <MetricCard key={key} payload={seg.payload} />;
           case "chart": return <InlineChart key={key} payload={seg.payload} />;
           case "status": return <StatusBadge key={key} payload={seg.payload} />;
@@ -228,7 +228,7 @@ export function ChatThread({
                 {prevRole(i) !== "assistant" && <ChatSender name={name} avatar={avatar} />}
                 <div className={indent}>
                   {routeMap && routeWorthShowing(message.route) ? mapFor(message.route, i) : null}
-                  <ReplyBody message={message} index={i} onUISubmit={submitUI} onSend={send} submittedUIs={submittedUIs} bubble={bubbles} contentOf={contentOf} />
+                  <ReplyBody message={message} index={i} onUISubmit={submitUI} onSend={send} submittedUIs={submittedUIs} bubble={bubbles} contentOf={contentOf} uiState={formState(messages, messages.indexOf(message))} />
                   {/* Changes other agents proposed, under the answer that explains them. */}
                   {proposals && <ReplyProposals proposals={message.proposals} onUpdate={chat.updateProposal} compact={compact} />}
                   {renderAfter?.(message, messages.indexOf(message), info)}

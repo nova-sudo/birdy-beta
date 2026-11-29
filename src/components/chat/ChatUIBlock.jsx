@@ -13,8 +13,12 @@ import Image from "next/image"
  * Every form waits for its Confirm button, radio-only ones too: a choice can
  * cost credits or start an action (a paid call analysis), so one stray click
  * must never answer for the owner. Confirm stays off until a choice is made.
+ *
+ * Once sent (`disabled`, or `state` "answered") the form reads "Answered" and has
+ * no Confirm left to press; `state` "closed" means a later message moved the chat
+ * on without it. See formState() in lib/chat-markers.
  */
-export default function ChatUIBlock({ fields = [], onSubmit, disabled = false }) {
+export default function ChatUIBlock({ fields = [], onSubmit, disabled = false, state = null }) {
   const [values, setValues] = useState(() => {
     const init = {}
     for (const f of fields) {
@@ -42,16 +46,30 @@ export default function ChatUIBlock({ fields = [], onSubmit, disabled = false })
 
   const handleRadioSelect = (id, val) => setValue(id, val)
 
+  // Pressed once, the form is done even before the parent's "submitted" list catches up.
+  const [sent, setSent] = useState(false)
+  const done = disabled || sent || state === "answered"
+
   const handleSubmit = () => {
-    if (disabled || unanswered) return
+    if (done || state === "closed" || unanswered) return
+    setSent(true)
     onSubmit?.(values)
   }
 
-  if (disabled) {
+  if (done) {
     return (
       <div className="flex items-center gap-1.5 mt-2 text-xs font-semibold text-pd-success">
         <CheckCircle2 className="h-3.5 w-3.5" />
         <span>Answered</span>
+      </div>
+    )
+  }
+
+  if (state === "closed") {
+    return (
+      <div className="flex items-center gap-1.5 mt-2 text-xs font-semibold text-pd-muted">
+        <CheckCircle2 className="h-3.5 w-3.5" />
+        <span>Closed · the chat moved on</span>
       </div>
     )
   }
