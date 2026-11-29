@@ -20,7 +20,8 @@ import { pdFontClass } from "@/lib/pd-fonts";
 import { buildFunnel } from "@/lib/portfolio-aggregate";
 import { diagnoseFunnel } from "@/lib/portfolio-metrics";
 import {
-  buyerClientRows, callFunnel, calledByClient, calledRows, cheapestClients, coachClientRows, cplBands, cplChanges, previousByClient,
+  LIMIT_SOURCE_WORDS, buyerClientRows, callFunnel, calledByClient, calledRows, cheapestClients, coachClientRows, cplBands, cplChanges, cplLimitOf,
+  limitSourceLine, previousByClient,
 } from "@/lib/section-birds-eye";
 import { useClientGroupsWithSeries } from "@/lib/useClientGroupsWithSeries";
 import { useGranularity } from "@/lib/useGranularity";
@@ -178,12 +179,15 @@ function OpenLink({ href }) {
 
 function BuyerCards({ data, preset, money, scoped, dashboardHref }) {
   const { current, previous, client, groups, previousGroups } = data;
-  const cplTarget = client?.targets?.cpl ?? null;
+  // The limit the agents judge this client by (own, or derived from its history), never the stored agency default.
+  const clientLimit = cplLimitOf(client);
+  const cplTarget = clientLimit?.value ?? null;
 
   const rows = useMemo(() => buyerClientRows(groups), [groups]);
   const changes = useMemo(() => (scoped ? [] : cplChanges(rows, previousByClient(previousGroups, groups, preset), { money })), [scoped, rows, previousGroups, groups, preset, money]);
   const cheapest = useMemo(() => (scoped ? [] : cheapestClients(rows, { money })), [scoped, rows, money]);
   const bands = useMemo(() => cplBands(rows), [rows]);
+  const sources = useMemo(() => limitSourceLine(rows), [rows]);
 
   const stages = useMemo(() => buildFunnel(current, previous), [current, previous]);
   const diagnosis = useMemo(() => (stages.length ? diagnoseFunnel(stages) : null), [stages]);
@@ -208,7 +212,7 @@ function BuyerCards({ data, preset, money, scoped, dashboardHref }) {
             )}
           </Card>
           <Card className="px-5 py-4.5">
-            <CardHead title={`${client.name}’s ads, by cost per lead`} sub={cplTarget > 0 ? `Limit ${money(cplTarget, 2)} a lead` : "Cheapest first"} action={<OpenLink href={dashboardHref} />} />
+            <CardHead title={`${client.name}’s ads, by cost per lead`} sub={cplTarget > 0 ? `Limit ${money(cplTarget, 2)} a lead · ${LIMIT_SOURCE_WORDS[clientLimit.source]}` : "Cheapest first"} action={<OpenLink href={dashboardHref} />} />
             {ads.length ? <RankList className="mt-2" numbered={false} items={ads} /> : (
               <EmptyState title="No ad brought a lead in this range">Ads appear here once they spend and bring in a lead.</EmptyState>
             )}
@@ -234,6 +238,7 @@ function BuyerCards({ data, preset, money, scoped, dashboardHref }) {
           <Card className="px-5 py-4.5">
             <CardHead title="Clients by cost per lead" sub="Against each client’s own limit" action={<OpenLink href={dashboardHref} />} />
             <CplBands bands={bands} />
+            {sources && <p className="mt-2 text-by-caption text-by-muted">{sources}</p>}
           </Card>
         </>
       )}

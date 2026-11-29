@@ -21,21 +21,50 @@ const percent = (part, all) => (all > 0 ? (part / all) * 100 : null);
 // ── Marketing Guru ─────────────────────────────────────────────────────────────
 
 /**
+ * A client's CPL limit and where it came from, or null. The server resolves it (`cpl_target`): the client's
+ * own target, else the top of the band derived from its own history, as the agents use (QA round 3, W10/F3).
+ * `implausible` there flags the stored agency default (£50 against £4 leads), not the derived target that
+ * replaces it, so a derived target always counts. The stored value never counts unless the client set it.
+ * An older server without `cpl_target` falls back to the stored value.
+ * @returns {{value: number, source: "own"|"derived"|"stored"} | null}
+ */
+export function cplLimitOf(g) {
+  const t = g?.cpl_target;
+  if (t) {
+    const value = Number(t.target);
+    if (!(value > 0)) return null;
+    const used = t.source_used ?? (t.trusted ? "own" : t.source === "agency_default" || t.source === "none" ? "derived" : null);
+    if (used === "own" || used === "derived") return { value, source: used };
+    // No word on where it came from: trust it unless the server called it implausible.
+    return t.implausible ? null : { value, source: "stored" };
+  }
+  return Number(g?.targets?.cpl) > 0 ? { value: Number(g.targets.cpl), source: "stored" } : null;
+}
+
+/** A client's CPL limit as a number, or null (see cplLimitOf). */
+export const cplLimit = (g) => cplLimitOf(g)?.value ?? null;
+
+/** Where a limit came from, in words for a caption or a hover. */
+export const LIMIT_SOURCE_WORDS = { own: "client target", derived: "from its own history", stored: "client target" };
+
+/**
+ * The caption under "Clients by cost per lead": how many limits the client set and how many come from
+ * their own history, so a derived limit is never mistaken for one the owner chose.
+ */
+export function limitSourceLine(rows) {
+  const own = rows.filter((r) => r.limit != null && r.limitSource !== "derived").length;
+  const derived = rows.filter((r) => r.limitSource === "derived").length;
+  if (!own && !derived) return null;
+  const parts = [];
+  if (own) parts.push(`${plural(own, "client target")}`);
+  if (derived) parts.push(`${derived} from ${derived === 1 ? "the client’s" : "each client’s"} own history (top of its usual cost per lead, last 30 days)`);
+  return `Limits: ${parts.join(" · ")}`;
+}
+
+/**
  * Where a client's cost per lead sits against the limit set for it.
  * @returns {"under"|"over"|"nolimit"|"none"} "none": no leads (or no spend) to price
  */
-/**
- * A client's CPL limit, or null. The server resolves it (`cpl_target`): the client's own target, else the
- * band derived from its own history, as the agents use. The stored £50 is only the agency default on most
- * clients, so it never counts here, and an implausible target is no limit at all (QA round 2, D3).
- * An older server without `cpl_target` falls back to the stored value.
- */
-export function cplLimit(g) {
-  const t = g?.cpl_target;
-  if (t) return !t.implausible && Number(t.target) > 0 ? Number(t.target) : null;
-  return Number(g?.targets?.cpl) > 0 ? Number(g.targets.cpl) : null;
-}
-
 export function cplStanding(cpl, limit) {
   if (cpl == null || !(cpl > 0)) return "none";
   if (!(limit > 0)) return "nolimit";
@@ -47,8 +76,9 @@ export function buyerClientRows(groups) {
   return activeGroups(groups).map((g) => {
     const m = groupMetrics(g);
     const cpl = m.leads > 0 && m.spend > 0 ? m.spend / m.leads : null;
-    const limit = cplLimit(g);
-    return { id: g.id, name: m.name, spend: m.spend, leads: m.leads, closes: m.closes, cpl, limit, standing: cplStanding(cpl, limit) };
+    const resolved = cplLimitOf(g);
+    const limit = resolved?.value ?? null;
+    return { id: g.id, name: m.name, spend: m.spend, leads: m.leads, closes: m.closes, cpl, limit, limitSource: resolved?.source ?? null, standing: cplStanding(cpl, limit) };
   });
 }
 

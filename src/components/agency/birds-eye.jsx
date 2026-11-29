@@ -22,6 +22,7 @@ import { statusOf } from "@/lib/clients-list";
 import { DATE_PRESETS, DEFAULT_DATE_PRESET } from "@/lib/constants";
 import { buildFunnel, buildLeaderboards } from "@/lib/portfolio-aggregate";
 import { diagnoseFunnel } from "@/lib/portfolio-metrics";
+import { LIMIT_SOURCE_WORDS, cplLimitOf } from "@/lib/section-birds-eye";
 
 const OPS = SECTIONS.find((s) => s.id === "ops");
 const STATUS_WORDS = { danger: "At risk", warning: "At risk", ok: "On track", off: "Inactive" };
@@ -98,7 +99,9 @@ export function BirdsEye() {
     percent: (n) => `${Math.round(n)}%`,
   }), [money]);
 
-  const cplTarget = client?.targets?.cpl ?? null;
+  // The limit the agents judge this client by (own, or derived from its history), never the stored agency default.
+  const clientLimit = cplLimitOf(client);
+  const cplTarget = clientLimit?.value ?? null;
   const tiles = useMemo(
     () => buildTiles({ current, previous, preset, hasCallCentre, scoped, cplTarget, money }),
     [current, previous, preset, hasCallCentre, scoped, cplTarget, money],
@@ -261,7 +264,7 @@ export function BirdsEye() {
                   {scoped ? (
                     <>
                       <h3 className="text-by-body-lg font-semibold">{client.name}’s campaigns, by cost per lead</h3>
-                      <p className="text-by-body-sm text-by-muted">{cplTarget > 0 ? `Limit ${money(cplTarget, 2)} a lead` : "Cheapest first"}</p>
+                      <p className="text-by-body-sm text-by-muted">{cplTarget > 0 ? `Limit ${money(cplTarget, 2)} a lead · ${LIMIT_SOURCE_WORDS[clientLimit.source]}` : "Cheapest first"}</p>
                       {campaigns.length ? <RankList className="mt-2" numbered={false} items={campaigns} /> : (
                         <EmptyState title="No campaign spend in this range">Campaigns appear here once they spend and bring in a lead.</EmptyState>
                       )}
