@@ -45,3 +45,13 @@ describe("matchConversations", async () => {
     expect(chatCount(4)).toBe("4 chats")
   })
 })
+
+describe("leadToMatch", () => {
+  it("starts a long snippet just before the match so a truncated row still shows it", async () => {
+    const { leadToMatch } = await import("../agent-chat.js");
+    const out = leadToMatch("| Sculpt Clinic | 513.41 | 162 | 3.17 | | Palm Peach Body Sculpt | 513.15 |", "palm");
+    expect(out.startsWith("…")).toBe(true);
+    expect(out.toLowerCase().indexOf("palm")).toBeLessThan(20);
+    expect(leadToMatch("Palm Peach first", "palm")).toBe("Palm Peach first");
+  });
+});

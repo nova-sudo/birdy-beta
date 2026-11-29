@@ -61,7 +61,16 @@ export function matchConversations(rows, query, titleOf = (t) => t ?? "") {
   const searched = list.some((c) => Object.prototype.hasOwnProperty.call(c, "snippet"));
   if (!searched) return list.filter((c) => has(titleOf(c.title))).map((c) => ({ ...c, snippet: null }));
   // The server's matches, with the snippet kept only where the title doesn't already show the words.
-  return list.map((c) => ({ ...c, snippet: !has(titleOf(c.title)) && c.snippet ? String(c.snippet) : null }));
+  return list.map((c) => ({ ...c, snippet: !has(titleOf(c.title)) && c.snippet ? leadToMatch(String(c.snippet), q) : null }));
+}
+
+/** The snippet starting just before the match, so a one-line (truncated) row still shows the matched words. */
+export function leadToMatch(snippet, q, before = 16) {
+  const at = snippet.toLowerCase().indexOf(q);
+  if (at <= before) return snippet;
+  const cut = snippet.lastIndexOf(" ", at - 1);
+  const from = cut >= at - before * 2 && cut > 0 ? cut + 1 : at - before;
+  return `…${snippet.slice(from).replace(/^…/, "")}`;
 }
 
 /** "4 chats", "1 chat". */

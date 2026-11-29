@@ -139,12 +139,13 @@ export function buildSalesFindings(clientGroups, selectedClientGroup = "all", da
         strong(weakest.name),
         plain(" reached only "),
         strong(pct(weakest.reach)),
-        plain(` of its ${count(weakest.totalLeads)} leads`),
+        // Hot Prospector's whole lead pool, not the window's new leads the Bird's Eye list ranks (QA S12).
+        plain(` of its ${count(weakest.totalLeads)} leads in Hot Prospector`),
         // "The lowest in view" is a ranking; with one client in view there is
         // nothing it was ranked against.
         plain(
           reachable.length > 1
-            ? `: the lowest reach of the ${count(reachable.length)} clients with ${REACH_MIN_LEADS}+ leads.`
+            ? `: the lowest of the ${count(reachable.length)} clients with ${REACH_MIN_LEADS}+ leads there.`
             : "."
         ),
       ],

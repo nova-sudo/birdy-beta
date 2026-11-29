@@ -108,7 +108,7 @@ describe("buildSalesFindings", () => {
 
     expect(findings.map((f) => f.tone)).toEqual(["warning", "success", "neutral"]);
     expect(text(findings[0].parts)).toBe(
-      "Bbl Lanarkshire reached only 12% of its 946 leads: the lowest reach of the 2 clients with 50+ leads."
+      "Bbl Lanarkshire reached only 12% of its 946 leads in Hot Prospector: the lowest of the 2 clients with 50+ leads there."
     );
     expect(emphasised(findings[0].parts)).toEqual(["Bbl Lanarkshire", "12%"]);
     // 323 of 425 calls.
@@ -139,7 +139,7 @@ describe("buildSalesFindings", () => {
     const findings = buildSalesFindings(findingsGroups, "bbl", "maximum");
 
     expect(findings.map((f) => f.tone)).toEqual(["warning", "neutral"]);
-    expect(text(findings[0].parts)).toBe("Bbl Lanarkshire reached only 12% of its 946 leads.");
+    expect(text(findings[0].parts)).toBe("Bbl Lanarkshire reached only 12% of its 946 leads in Hot Prospector.");
     expect(findings.map((f) => text(f.parts)).join(" ")).not.toMatch(/most calls|in view|of the total/);
   });
 
