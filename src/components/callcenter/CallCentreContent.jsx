@@ -56,6 +56,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 import { startJob, finishJob } from "@/lib/jobs-store"
+import { plural } from "@/lib/plural"
 
 // ── Shared dialog chrome ────────────────────────────────────────────────────
 // The three dialogs in this file wear the same shell as the Alerts create
@@ -284,7 +285,7 @@ async function startMemberAnalysis(name, total) {
   notifyMemberRuns()
   // Sidebar "background tasks" indicator (lib/jobs-store.js).
   const jobId = startJob(`Analyzing ${name}'s calls`, {
-    detail: `Up to ${total} recent calls — results land in the Members tab.`,
+    detail: `Up to ${plural(total, "recent call")} — results land in the Members tab.`,
   })
   try {
     let before = null
@@ -311,7 +312,7 @@ async function startMemberAnalysis(name, total) {
     run.status = "done"
     finishJob(jobId)
     toast.success(`Call analysis for ${name} is ready`, {
-      description: `${run.calls.filter((c) => c.summary).length} calls analyzed. Open their Analyze dialog in the Members tab to view.`,
+      description: `${plural(run.calls.filter((c) => c.summary).length, "call")} analyzed. Open their Analyze dialog in the Members tab to view.`,
     })
   } catch (e) {
     run.status = "error"
@@ -395,7 +396,7 @@ function MemberAnalyzeDialog({ member }) {
   const subtitle = running
     ? `Transcribing and reviewing ${name}'s recordings.`
     : run?.status === "done"
-      ? `${analyzed.length} of ${run.total} recent calls analyzed.`
+      ? `${analyzed.length} of ${plural(run.total, "recent call")} analyzed.`
       : run?.status === "error"
         ? "The analysis didn't finish."
         : `Pick how many of ${name}'s recent calls to review.`

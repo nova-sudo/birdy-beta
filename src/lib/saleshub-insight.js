@@ -14,6 +14,7 @@
 
 import { activeGroups } from "./client-status";
 import { groupHasCallCentre } from "./call-centre-availability";
+import { plural } from "./plural";
 import { sumCallStats, windowCallTotals } from "./saleshub-totals";
 
 const plain = (text) => ({ text, strong: false });
@@ -41,15 +42,15 @@ export function buildSalesInsight(totals) {
 
   const parts = [
     plain("Your call centres placed "),
-    strong(`${count(t.calls)} calls`),
+    strong(plural(t.calls, "call", "calls", count)),
     plain(" to "),
-    strong(`${count(t.called)} leads`),
+    strong(plural(t.called, "lead", "leads", count)),
   ];
 
   // Only worth saying across a portfolio — scoped to one client it would read
   // as "across 1 client", which tells the reader nothing they can't see.
   if (t.clients > 1) {
-    parts.push(plain(" across "), strong(`${count(t.clients)} clients`));
+    parts.push(plain(" across "), strong(plural(t.clients, "client", "clients", count)));
   }
 
   parts.push(plain(" this period: "), strong(`${count(t.outbound)} outbound`));
@@ -143,7 +144,7 @@ export function buildSalesFindings(clientGroups, selectedClientGroup = "all", da
         plain(" reached only "),
         strong(pct(weakest.reach)),
         // Hot Prospector's whole lead pool, not the window's new leads the Bird's Eye list ranks (QA S12).
-        plain(` of its ${count(weakest.totalLeads)} leads in Hot Prospector`),
+        plain(` of its ${plural(weakest.totalLeads, "lead", "leads", count)} in Hot Prospector`),
         // "The lowest in view" is a ranking; with one client in view there is
         // nothing it was ranked against.
         plain(

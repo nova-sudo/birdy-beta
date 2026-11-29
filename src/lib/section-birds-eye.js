@@ -12,6 +12,7 @@ import { activeGroups } from "./client-status";
 import { presetToDateRange } from "./date-utils";
 import { aggregatePortfolio, groupMetrics } from "./portfolio-aggregate";
 import { PREVIOUS_PERIOD, bucketSeries, subtractPeriods } from "./portfolio-series";
+import { plural } from "./plural";
 import { mergeDailyCalls } from "./saleshub-totals";
 
 const whole = (n) => Math.round(n).toLocaleString("en-GB");
@@ -66,7 +67,7 @@ export function buyerTiles({ current, previous, preset, rows }) {
     {
       key: "cpl", label: "CPL", value: current.leads > 0 ? current.cpl : null, kind: "money2",
       delta: change(current.cpl, prev.cpl), goodWhen: "down",
-      note: limited.length ? `${over} of ${limited.length} client${limited.length === 1 ? "" : "s"} over their limit` : vs,
+      note: limited.length ? `${over} of ${plural(limited.length, "client")} over their limit` : vs,
       noteTone: over > 0 ? "bad" : undefined,
     },
   ];
@@ -143,7 +144,7 @@ export function cheapestClients(rows, { limit = 6, money = (n) => String(n) } = 
   return priced.map((r) => ({
     id: r.id,
     name: r.name,
-    meta: `${money(r.spend, 2)} spend · ${whole(r.leads)} lead${Math.round(r.leads) === 1 ? "" : "s"}`,
+    meta: `${money(r.spend, 2)} spend · ${plural(r.leads, "lead")}`,
     value: money(r.cpl, 2),
     bar: dearest > 0 ? (r.cpl / dearest) * 100 : 0,
     tone: r.standing === "over" ? "danger" : "accent",
@@ -186,7 +187,7 @@ export function coachTiles({ current, previous, preset, calls }) {
     {
       key: "crm", label: "New in CRM", value: ready ? current.funnelInCrm : null, kind: "count",
       delta: ready && prev.funnelCached ? change(current.funnelInCrm, prev.funnelInCrm) : null, goodWhen: "up",
-      note: ready ? `of ${whole(current.funnelLeads)} Meta leads` : "Not ready for this range",
+      note: ready ? `of ${plural(current.funnelLeads, "Meta lead")}` : "Not ready for this range",
     },
     {
       key: "called", label: "Leads called", value: current.reachCached > 0 ? current.reachCalled : null, kind: "count",
@@ -249,8 +250,8 @@ export function coachClientRows(groups, preset) {
     const ready = m.funnelCached > 0;
     const share = ready ? m.reachPct : null;
     const behind = !ready ? null
-      : m.funnelInCrm === 0 && m.funnelLeads > 0 ? `0 of ${whole(m.funnelLeads)} leads in the CRM`
-        : share != null && share < 50 ? `${whole(m.funnelCalled)} of ${whole(m.funnelLeads)} new leads called`
+      : m.funnelInCrm === 0 && m.funnelLeads > 0 ? `0 of ${plural(m.funnelLeads, "lead")} in the CRM`
+        : share != null && share < 50 ? `${whole(m.funnelCalled)} of ${plural(m.funnelLeads, "new lead")} called`
           : null;
     return {
       id: g.id,
@@ -293,7 +294,7 @@ export function calledByClient(rows, { limit = 6 } = {}) {
     .map((r) => ({
       id: r.id,
       name: r.name,
-      meta: `${whole(r.called)} of ${whole(r.leads)} new leads called`,
+      meta: `${whole(r.called)} of ${plural(r.leads, "new lead")} called`,
       value: `${Math.round(r.share)}%`,
       bar: r.share,
       tone: r.share < 50 ? "danger" : "accent",
@@ -314,7 +315,7 @@ export function callFunnel(totals) {
     { key: "closes", label: "Closed", count: totals.reachCloses, share: share(totals.reachCloses) },
   ];
   const reached = (totals.reachCalled / totals.reachLeads) * 100;
-  const facts = `${whole(totals.reachCalled)} of ${whole(totals.reachLeads)} new leads got a call (${Math.round(reached)}%).`;
+  const facts = `${whole(totals.reachCalled)} of ${plural(totals.reachLeads, "new lead")} got a call (${Math.round(reached)}%).`;
   const diagnosis = reached < 50
     ? { state: "problem", title: "Problem found: calling", body: `${facts} Leads that are never called cannot close.` }
     : { state: "ok", title: "Calling is keeping up", body: facts };
@@ -333,7 +334,7 @@ const NOTABLE = 10;
 export function buyerFinding({ current, previous, preset, rows }) {
   const limited = rows.filter((r) => r.limit != null && r.standing !== "none");
   const over = limited.filter((r) => r.standing === "over").length;
-  const overLine = limited.length ? `${over} of ${limited.length} clients with a limit ${over === 1 ? "is" : "are"} over it.` : "";
+  const overLine = limited.length ? `${over} of ${plural(limited.length, "client")} with a limit ${over === 1 ? "is" : "are"} over it.` : "";
   const against = AGAINST[preset];
   const moves = previous && against ? [
     { name: "Cost per lead", pct: current.leads > 0 ? change(current.cpl, previous.cpl) : null, verb: "is" },

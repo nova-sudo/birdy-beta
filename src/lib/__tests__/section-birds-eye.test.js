@@ -65,7 +65,7 @@ describe("Marketing Guru", () => {
   it("leads with the biggest move, and the clients over their limit", () => {
     const rows = buyerClientRows([group("a", "Aura", { spend: 60, leads: 4, limit: 6 })])
     expect(buyerFinding({ current: { spend: 100, leads: 10, cpl: 10 }, previous: { spend: 100, leads: 20, cpl: 5 }, preset: "last_7d", rows }))
-      .toEqual({ lead: "Cost per lead is up 100% on the previous 7 days", rest: ". 1 of 1 clients with a limit is over it." })
+      .toEqual({ lead: "Cost per lead is up 100% on the previous 7 days", rest: ". 1 of 1 client with a limit is over it." })
     expect(buyerFinding({ current: { spend: 100, leads: 10, cpl: 10 }, previous: null, preset: "last_30d", rows: [] })).toBeNull()
   })
 })
