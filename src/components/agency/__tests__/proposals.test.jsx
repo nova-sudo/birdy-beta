@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import "@/components/by/__tests__/jsdom"
-import { ReplyProposals } from "../chat/proposal-card"
+import { ReplyProposals, approvedChatClient } from "../chat/proposal-card"
 
 const calls = { apply: vi.fn(), dismiss: vi.fn(), undo: vi.fn(), patch: vi.fn(), approve: vi.fn(), reject: vi.fn() }
 const remember = vi.fn()
@@ -180,5 +180,15 @@ describe("a sub-agent proposal, one question at a time (B3)", () => {
     render(<ReplyProposals proposals={[SUB({ status: "approved", payload: { sub_agent: { ...RECORD, status: "active" } } }), SUB({ id: "p8", status: "dismissed" })]} />)
     expect(screen.getByRole("link", { name: /See it in Context/ })).toHaveAttribute("href", "/media-buyer/context#sub-agents")
     expect(screen.getByText("Declined. Nothing was saved.")).toBeInTheDocument()
+  })
+})
+
+describe("approvedChatClient", () => {
+  it("keeps the client only when the approved turn ran for that client", () => {
+    expect(approvedChatClient({ agent: "media_buyer", kind: "pause_ad", client_group_id: "g0" })).toBe("g0")
+    // Birdy's changes and Slack reports run agency-wide: the chat stays "All clients".
+    expect(approvedChatClient({ agent: "birdy", kind: "create_alert", client_group_id: "g0" })).toBeNull()
+    expect(approvedChatClient({ agent: "media_buyer", kind: "slack_report", client_group_id: "g0" })).toBeNull()
+    expect(approvedChatClient({ agent: "media_buyer", kind: "pause_ad" })).toBeNull()
   })
 })

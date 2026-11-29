@@ -15,6 +15,17 @@ const SECTION_OF = { birdy: "ops", media_buyer: "buyer", sales_coach: "coach" };
 
 export const SLACK_REPORT_KIND = "slack_report";
 
+/**
+ * The client the approved change's conversation is about: the one the server ran it for, never one
+ * the agent picked. Birdy's changes and Slack reports run for the whole agency (routers/chat.py), so
+ * their conversation stays "All clients" and the link must not pin it to the proposal's client.
+ */
+export function approvedChatClient(proposal) {
+  if (!proposal?.client_group_id) return null;
+  if (proposal.agent === "birdy" || proposal.kind === SLACK_REPORT_KIND) return null;
+  return proposal.client_group_id;
+}
+
 /** The address of the owning agent's own chat, opened on the conversation the change went to. */
 export function ownerChatHref(agent, sessionId, clientId) {
   const base = AGENTS[agent]?.chat ?? AGENTS.birdy.chat;
@@ -98,7 +109,7 @@ export function ProposalCard({ proposal, onUpdate }) {
             {canUndo && (
               <Button size="sm" loading={busy === "undo"} disabled={busy != null} onClick={() => decide("undo")} aria-label={`Undo: ${title}`}><Undo2 aria-hidden="true" />Undo</Button>
             )}
-            <Link href={ownerChatHref(proposal.agent, proposal.session_id, proposal.client_group_id)} className="inline-flex items-center gap-1 font-semibold text-by-accent hover:underline">
+            <Link href={ownerChatHref(proposal.agent, proposal.session_id, approvedChatClient(proposal))} className="inline-flex items-center gap-1 font-semibold text-by-accent hover:underline">
               Open {owner.name}’s chat<ArrowUpRight aria-hidden="true" className="size-3.5" />
             </Link>
           </div>
