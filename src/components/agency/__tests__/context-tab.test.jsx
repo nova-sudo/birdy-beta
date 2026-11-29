@@ -155,6 +155,14 @@ describe("the Sub-agents card", () => {
     expect(subApi.approve).toHaveBeenCalledWith("w")
   })
 
+  it("shows a sub-agent's credit budget on its row", () => {
+    subs.state = { ...subs.state, subAgents: [sub({ creditBudget: 20 }), sub({ id: "s2", name: "Free one" })] }
+    render(<ContextTab section="buyer" />)
+    const rows = within(screen.getByRole("list", { name: "Marketing Guru’s sub-agents" })).getAllByRole("listitem")
+    expect(rows[0]).toHaveTextContent("Up to 20 credits a run")
+    expect(rows[1]).not.toHaveTextContent("credits a run")
+  })
+
   it("asks before deleting and offers to pause instead", async () => {
     render(<ContextTab section="buyer" />)
     await userEvent.click(screen.getByRole("button", { name: "More for Form checker" }))

@@ -157,6 +157,34 @@ describe("a sub-agent proposal, one question at a time (B3)", () => {
     expect(calls.approve).toHaveBeenCalledWith("s3")
   })
 
+  it("shows the credit budget a paid sub-agent asks for, and sends the owner's change with the approval", async () => {
+    calls.patch.mockResolvedValue({})
+    calls.approve.mockResolvedValue({ ...RECORD, status: "active", credit_budget: 12 })
+    const paid = { ...RECORD, tools: [{ name: "grade_calls", label: "Grade calls" }], credit_budget: 20 }
+    render(<ReplyProposals proposals={[SUB({ payload: { sub_agent: paid, approval: {} } })]} onUpdate={vi.fn()} />)
+    await next()
+    await next()
+    const budget = within(card()).getByRole("spinbutton", { name: "Credits per run" })
+    expect(budget).toHaveValue(20)
+    await userEvent.clear(budget)
+    await userEvent.type(budget, "80")
+    await next()
+    expect(screen.getByText("Give it between 1 and 50 credits a run.")).toBeInTheDocument()
+    await userEvent.clear(budget)
+    await userEvent.type(budget, "12")
+    for (let i = 0; i < 3; i++) await next()
+    expect(card()).toHaveTextContent("Up to 12 credits a run")
+    await userEvent.click(screen.getByRole("button", { name: "Create Fatigue watcher" }))
+    expect(calls.patch).toHaveBeenCalledWith("s3", { credit_budget: 12 })
+  })
+
+  it("asks for no budget when the sub-agent has no paid tools", async () => {
+    render(<ReplyProposals proposals={[SUB()]} onUpdate={vi.fn()} />)
+    await next()
+    await next()
+    expect(within(card()).queryByRole("spinbutton", { name: "Credits per run" })).not.toBeInTheDocument()
+  })
+
   it("won't move on from a step that can't be saved", async () => {
     render(<ReplyProposals proposals={[SUB()]} onUpdate={vi.fn()} />)
     await next()

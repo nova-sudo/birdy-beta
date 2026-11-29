@@ -15,7 +15,7 @@ import { sectionTabHref } from "@/components/agency/tabs";
 import { agentInfo, formatCredits, subAgentAnchor } from "@/lib/agent-route";
 import { customAgentPath } from "@/lib/agents-api";
 import {
-  ALL_CLIENTS, PARENT_NAMES, approveSubAgent, clientsLine, deleteSubAgent, pauseSubAgent, rejectSubAgent, resumeSubAgent, scheduleLine,
+  ALL_CLIENTS, PARENT_NAMES, approveSubAgent, budgetLine, clientsLine, deleteSubAgent, pauseSubAgent, rejectSubAgent, resumeSubAgent, scheduleLine,
   subAgentErrorMessage, toolsLine, useSubAgents,
 } from "@/lib/sub-agents";
 
@@ -79,6 +79,7 @@ function SubAgentRow({ sub, busy, onAct, onEdit, onDelete, onRun, onRuns, highli
           {!custom && <Meta icon={Wrench} label="Tools">{toolsLine(sub.tools)}</Meta>}
           <Meta icon={Users} label="Clients">{clientsLine(sub.clients)}</Meta>
           {!custom && <Meta icon={CalendarClock} label="Runs">{scheduleLine(sub.schedule)}</Meta>}
+          {!custom && budgetLine(sub.creditBudget) && <Meta icon={Zap} label="Credit budget">{budgetLine(sub.creditBudget)}</Meta>}
         </div>
         {!custom && sub.status !== "proposed" && <div className="mt-2"><LastRun sub={sub} /></div>}
       </div>

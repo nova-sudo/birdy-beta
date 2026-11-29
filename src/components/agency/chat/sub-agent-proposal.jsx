@@ -3,17 +3,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, Plus } from "lucide-react";
-import { AgentAvatar, Button, Card, Notice, Stepper, cn } from "@/components/by";
+import { AgentAvatar, Button, Card, Notice, Stepper, TextField, cn } from "@/components/by";
 import { ClientsChoice, JobFields, NameField, ScheduleChoice, ToolsChoice, useClientOptions } from "@/components/agency/sub-agent-fields";
 import { agentInfo } from "@/lib/agent-route";
 import {
-  ALL_CLIENTS, PARENT_NAMES, clientsLine, draftErrors, draftOf, normalizeSubAgent, rejectSubAgent, saveAndApprove, scheduleLine, subAgentErrorMessage,
+  ALL_CLIENTS, CREDIT_BUDGET_MAX, PARENT_NAMES, budgetLine, clientsLine, draftErrors, draftOf, normalizeSubAgent, rejectSubAgent, saveAndApprove, scheduleLine, subAgentErrorMessage,
 } from "@/lib/sub-agents";
 
 const STEPS = ["Name", "Job", "Tools", "Clients", "Schedule", "Confirm"];
 const QUESTIONS = ["What should it be called?", "What should it do?", "Which tools can it use?", "Which clients should it watch?", "When should it run?", "Ready to create it?"];
 // Which of the draft's errors stop each step.
-const STEP_FIELDS = [["name"], ["purpose"], ["tools"], ["clients"], ["schedule"], []];
+const STEP_FIELDS = [["name"], ["purpose"], ["tools", "creditBudget"], ["clients"], ["schedule"], []];
 const CONTEXT_PATH = { media_buyer: "/media-buyer/context", sales_coach: "/sales-coach/context" };
 
 /**
@@ -111,6 +111,7 @@ function Walkthrough({ proposal, record, onUpdate, compact }) {
     }
   };
 
+  const paid = record.creditBudget != null;
   const toolLabels = record.tools.filter((t) => draft.tools.includes(t.name)).map((t) => t.label).join(", ") || "None";
   const clientsChosen = draft.clients === ALL_CLIENTS ? ALL_CLIENTS : draft.clients.map((id) => ({ id, name: options.find((o) => o.id === id)?.name ?? null }));
   const summary = [
@@ -119,6 +120,8 @@ function Walkthrough({ proposal, record, onUpdate, compact }) {
     ["Tools", toolLabels, 2],
     ["Clients", clientsLine(clientsChosen), 3],
     ["Runs", scheduleLine(draft.schedule), 4],
+    // Only for a sub-agent with paid tools: the credits one run may spend on them.
+    ...(paid ? [["Budget", budgetLine(Number(draft.creditBudget)) ?? "None", 2]] : []),
   ];
 
   return (
@@ -147,6 +150,17 @@ function Walkthrough({ proposal, record, onUpdate, compact }) {
           <>
             <p className="mb-2 text-by-body-sm text-by-text-2">These are the tools {parentName} picked for the job. Untick any it shouldn’t have; it can’t be given others here.</p>
             <ToolsChoice tools={record.tools} value={draft.tools} onChange={(tools) => set({ tools })} error={shown.tools} />
+            {paid && (
+              <TextField
+                className="mt-3 max-w-56"
+                type="number" inputMode="decimal" min={1} max={CREDIT_BUDGET_MAX} step="any"
+                label="Credits per run"
+                value={draft.creditBudget}
+                onChange={(e) => set({ creditBudget: e.target.value })}
+                error={shown.creditBudget}
+                help={`Some of these tools cost credits. A run stops using them once it has spent this. At most ${CREDIT_BUDGET_MAX}.`}
+              />
+            )}
           </>
         )}
         {step === 3 && <ClientsChoice value={draft.clients} onChange={(clients) => set({ clients })} options={options} loading={loading} error={shown.clients} pick={pick.clients === ALL_CLIENTS ? "all" : "some"} />}

@@ -51,6 +51,8 @@ export function normalizeSubAgent(raw) {
     clients,
     schedule,
     status: ["proposed", "active", "paused"].includes(raw.status) ? raw.status : "active",
+    // Credits one run may spend on paid tools (grade_calls), as approved; null when it has none.
+    creditBudget: Number(raw.credit_budget) > 0 ? Number(raw.credit_budget) : null,
     created_at: raw.created_at ?? null,
     last_run_at: raw.last_run?.at ?? raw.last_run_at ?? null,
     last_run: normalizeLastRun(raw.last_run),
@@ -157,8 +159,19 @@ export function draftOf(record) {
     tools: record.tools.map((t) => t.name),
     clients: record.clients === ALL_CLIENTS ? ALL_CLIENTS : record.clients.map((c) => c.id),
     schedule: record.schedule ? { ...record.schedule, days: [...record.schedule.days] } : null,
+    // As typed in its field: "" for none.
+    creditBudget: record.creditBudget != null ? String(record.creditBudget) : "",
   }
 }
+
+/** The most credits one run of a sub-agent may spend (ai/agents/sub_agents/core.py CREDIT_BUDGET_MAX). */
+export const CREDIT_BUDGET_MAX = 50
+
+/** A typed budget as the server takes it: a number, or null for none. */
+const budgetValue = (text) => (String(text ?? "").trim() === "" ? null : Number(text))
+
+/** "Up to 20 credits a run", or null without a budget. */
+export const budgetLine = (budget) => (budget > 0 ? `Up to ${Math.round(budget * 10) / 10} credits a run` : null)
 
 const sameList = (a, b) => a.length === b.length && [...a].sort().every((v, i) => v === [...b].sort()[i])
 const sameSchedule = (a, b) => (!a && !b) || (Boolean(a) && Boolean(b) && a.time === b.time && a.timezone === b.timezone && sameList(a.days ?? [], b.days ?? []))
@@ -171,6 +184,7 @@ export function patchOf(record, draft) {
   if (!sameList(draft.tools, was.tools)) body.tools = draft.tools
   const clientsChanged = draft.clients === ALL_CLIENTS || was.clients === ALL_CLIENTS ? draft.clients !== was.clients : !sameList(draft.clients, was.clients)
   if (clientsChanged) body.clients = draft.clients
+  if (budgetValue(draft.creditBudget) !== budgetValue(was.creditBudget)) body.credit_budget = budgetValue(draft.creditBudget)
   if (!sameSchedule(draft.schedule, was.schedule)) {
     body.schedule = draft.schedule ? { time: draft.schedule.time, timezone: draft.schedule.timezone, days: DAY_KEYS.filter((d) => draft.schedule.days.includes(d)) } : null
   }
@@ -186,6 +200,8 @@ export function draftErrors(draft) {
   if (draft.tools.length === 0) errors.tools = "Pick at least one tool."
   if (draft.clients !== ALL_CLIENTS && draft.clients.length === 0) errors.clients = "Pick at least one client, or all of them."
   if (draft.schedule && !/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.schedule.time)) errors.schedule = "Pick a time to run."
+  const budget = budgetValue(draft.creditBudget)
+  if (budget != null && !(Number.isFinite(budget) && budget > 0 && budget <= CREDIT_BUDGET_MAX)) errors.creditBudget = `Give it between 1 and ${CREDIT_BUDGET_MAX} credits a run.`
   return errors
 }
 

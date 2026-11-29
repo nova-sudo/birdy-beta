@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest"
 vi.mock("@/lib/api", () => ({ apiRequest: vi.fn() }))
 import {
-  clientsLine, daysLine, draftErrors, draftOf, normalizeRun, normalizeSubAgent, patchOf, runErrorMessage, runSeconds, scheduleLine, sortSubAgents, subAgentErrorMessage,
+  budgetLine, clientsLine, daysLine, draftErrors, draftOf, normalizeRun, normalizeSubAgent, patchOf, runErrorMessage, runSeconds, scheduleLine, sortSubAgents, subAgentErrorMessage,
   subAgentRunsKey, subAgentToolsKey, toolOptions,
 } from "../sub-agents"
 
@@ -94,5 +94,25 @@ describe("toolOptions", () => {
     const rec = normalizeSubAgent(raw)
     expect(toolOptions(rec, [{ name: "b", label: "B" }, { name: "c", label: "C" }, { name: "" }]).map((t) => t.name)).toEqual(["a", "b", "c"])
     expect(toolOptions(rec, undefined).map((t) => t.name)).toEqual(["a", "b"])
+  })
+})
+
+describe("credit budget", () => {
+  it("reads it, says it, and sends it only when changed", () => {
+    const record = normalizeSubAgent({ ...raw, credit_budget: 20 })
+    expect(record.creditBudget).toBe(20)
+    expect(normalizeSubAgent(raw).creditBudget).toBeNull()
+    expect(budgetLine(20)).toBe("Up to 20 credits a run")
+    expect(budgetLine(null)).toBeNull()
+    expect(patchOf(record, draftOf(record))).toEqual({})
+    expect(patchOf(record, { ...draftOf(record), creditBudget: "15" })).toEqual({ credit_budget: 15 })
+    expect(patchOf(record, { ...draftOf(record), creditBudget: "" })).toEqual({ credit_budget: null })
+  })
+  it("holds it between 1 and 50", () => {
+    const draft = draftOf(normalizeSubAgent(raw))
+    expect(draftErrors({ ...draft, creditBudget: "51" }).creditBudget).toMatch(/between 1 and 50/)
+    expect(draftErrors({ ...draft, creditBudget: "0" }).creditBudget).toMatch(/between 1 and 50/)
+    expect(draftErrors({ ...draft, creditBudget: "50" }).creditBudget).toBeUndefined()
+    expect(draftErrors({ ...draft, creditBudget: "" }).creditBudget).toBeUndefined()
   })
 })
