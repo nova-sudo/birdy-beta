@@ -29,7 +29,8 @@ const ICON_TONE = { danger: "bg-by-danger-bg text-by-danger", warning: "bg-by-wa
 
 /**
  * A section's Suggestions tab: what it suggests doing, most spend at stake first,
- * each with its action ("Pause the ads", or "Do it for me" when it names none) and Dismiss, and the history of what was done or dismissed.
+ * each a proposal with Approve and Decline (and what approving does, "Pause the ads"), or a flag with nothing to do
+ * with Got it and Dismiss, and the history of what was done or dismissed.
  * Birdy lists every suggestion; Marketing Guru and Sales Coach list their own.
  * With `?client=<id>` only that client's suggestions and history show.
  *
@@ -89,7 +90,7 @@ export function SuggestionsTab({ section: which }) {
                 ) : suggestions.length === 0 ? (
                   <p className="mt-2 text-by-body-lg text-by-text-2">
                     {!ops && !section.ownsHistory
-                      ? `${OPS.name} has no suggestions yet. Birdy’s suggestions today come from its ad rules, and those are Marketing Guru’s. Suggestions about calls will appear here.`
+                      ? `${OPS.name} has nothing to suggest right now. Its suggestions about calls, from its own checks and its sub-agents’ runs, will appear here.`
                       : client ? `${OPS.name} has nothing to suggest for ${client.name} right now.` : `${OPS.name} is watching every client and will suggest the next thing here.`}
                   </p>
                 ) : (
@@ -104,11 +105,20 @@ export function SuggestionsTab({ section: which }) {
                               {s.client && !client && <Pill tone="accent" dot={false}>{s.client}</Pill>}
                             </div>
                             {s.why && <p className="mt-0.5 text-by-body-sm text-by-text-2 text-pretty">{s.why}</p>}
+                            {/* What approving does, when the suggestion names it ("Pause the ads"). */}
+                            {s.hasAction !== false && s.action && s.action !== "Do it for me" && <p className="mt-1 text-by-caption text-by-muted">Approving will: {s.action}</p>}
                           </div>
-                          <div className="flex shrink-0 gap-2">
-                            <Button kind="primary" loading={data.busy === s.id} disabled={data.busy != null} onClick={() => data.apply(s)} aria-label={`${s.action ?? "Do it for me"}: ${s.title}`}><Zap aria-hidden="true" />{s.action ?? "Do it for me"}</Button>
-                            <Button disabled={data.busy != null} onClick={() => data.dismiss(s)} aria-label={`Dismiss: ${s.title}`}>Dismiss</Button>
-                          </div>
+                          {s.hasAction !== false ? (
+                            <div className="flex shrink-0 gap-2">
+                              <Button kind="primary" loading={data.busy === s.id} disabled={data.busy != null} onClick={() => data.apply(s)} aria-label={`Approve: ${s.title}`}><Check aria-hidden="true" />Approve</Button>
+                              <Button disabled={data.busy != null} onClick={() => data.dismiss(s)} aria-label={`Decline: ${s.title}`}>Decline</Button>
+                            </div>
+                          ) : (
+                            <div className="flex shrink-0 gap-2">
+                              <Button kind="primary" loading={data.busy === s.id} disabled={data.busy != null} onClick={() => data.apply(s)} aria-label={`${s.action ?? "Got it"}: ${s.title}`}>{s.action ?? "Got it"}</Button>
+                              <Button disabled={data.busy != null} onClick={() => data.dismiss(s)} aria-label={`Dismiss: ${s.title}`}>Dismiss</Button>
+                            </div>
+                          )}
                         </Card>
                       </li>
                     ))}

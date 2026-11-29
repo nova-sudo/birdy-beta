@@ -45,25 +45,35 @@ describe("Birdy's Suggestions tab", () => {
     expect(rows[0]).toHaveTextContent("Pause Body Sculpting because")
   })
 
-  it("does one for me and dismisses another", async () => {
+  it("approves one proposal and declines another", async () => {
     render(<SuggestionsTab />)
-    await userEvent.click(screen.getByRole("button", { name: "Do it for me: Pause Body Sculpting" }))
+    await userEvent.click(screen.getByRole("button", { name: "Approve: Pause Body Sculpting" }))
     expect(sugg.state.apply).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }))
-    await userEvent.click(screen.getByRole("button", { name: "Dismiss: Refresh the creative" }))
+    await userEvent.click(screen.getByRole("button", { name: "Decline: Refresh the creative" }))
     expect(sugg.state.dismiss).toHaveBeenCalledWith(expect.objectContaining({ id: "2" }))
   })
 
   it("holds every button while one action is running", () => {
     sugg.state = state({ busy: "1" })
     render(<SuggestionsTab />)
-    expect(screen.getByRole("button", { name: "Dismiss: Refresh the creative" })).toBeDisabled()
-    expect(screen.getByRole("button", { name: "Do it for me: Refresh the creative" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Decline: Refresh the creative" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Approve: Refresh the creative" })).toBeDisabled()
   })
 
-  it("names the action on the button when the suggestion says what it does", () => {
-    sugg.state = state({ suggestions: [{ ...S("x", "Turn back on “Spring”", "Aura"), action: "Turn it back on" }] })
+  it("says what approving does when the suggestion names it", () => {
+    sugg.state = state({ suggestions: [{ ...S("x", "Turn back on “Spring”", "Aura"), action: "Turn it back on", hasAction: true }] })
     render(<SuggestionsTab />)
-    expect(screen.getByRole("button", { name: "Turn it back on: Turn back on “Spring”" })).toHaveTextContent("Turn it back on")
+    expect(screen.getByRole("button", { name: "Approve: Turn back on “Spring”" })).toHaveTextContent("Approve")
+    expect(screen.getByText("Approving will: Turn it back on")).toBeInTheDocument()
+  })
+
+  it("gives a flag with nothing to do Got it and Dismiss, not Approve", () => {
+    sugg.state = state({ suggestions: [{ ...S("f", "CPL up 49% week on week", "Aura"), action: "Got it", hasAction: false }] })
+    render(<SuggestionsTab />)
+    expect(screen.getByRole("button", { name: "Got it: CPL up 49% week on week" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Dismiss: CPL up 49% week on week" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /^Approve/ })).toBeNull()
+    expect(screen.queryByText(/Approving will/)).toBeNull()
   })
 
   it("shows what was done, and by whom", () => {
@@ -123,7 +133,9 @@ describe("Marketing Guru's and Sales Coach's Suggestions tab", () => {
   it("gives Sales Coach only call suggestions, and no history of ad changes", () => {
     render(<SuggestionsTab section="coach" />)
     expect(screen.queryByText("Pause Body Sculpting")).not.toBeInTheDocument()
-    expect(screen.getByText(/Sales Coach has no suggestions yet/)).toBeInTheDocument()
+    expect(screen.getByText(/Sales Coach has nothing to suggest right now/)).toBeInTheDocument()
+    // Not the old claim that every suggestion comes from Marketing Guru's ad rules.
+    expect(screen.queryByText(/ad rules/)).toBeNull()
     expect(screen.queryByRole("complementary", { name: "History" })).not.toBeInTheDocument()
   })
 

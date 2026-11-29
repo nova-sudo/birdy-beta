@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { SWRConfig } from "swr"
-import { useSuggestions } from "../use-suggestions"
+import { useSuggestionCount, useSuggestions } from "../use-suggestions"
 
 const apiRequest = vi.fn()
 const apply = vi.fn()
@@ -50,5 +50,13 @@ describe("useSuggestions", () => {
     await act(() => result.current.apply(result.current.suggestions[0]))
     expect(result.current.suggestions.map((s) => s.id)).toEqual(["2"])
     expect(result.current.history).toHaveLength(1)
+  })
+
+  it("drops the tab's badge count as soon as a suggestion is dismissed", async () => {
+    dismiss.mockResolvedValue(true)
+    const { result } = renderHook(() => ({ list: useSuggestions(), count: useSuggestionCount() }), { wrapper })
+    await waitFor(() => expect(result.current.count).toBe(2))
+    await act(() => result.current.list.dismiss(result.current.list.suggestions[0]))
+    await waitFor(() => expect(result.current.count).toBe(1))
   })
 })

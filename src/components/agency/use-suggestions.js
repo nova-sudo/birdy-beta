@@ -33,6 +33,11 @@ export function useSuggestions() {
   const [busy, setBusy] = useState(null);
 
   const hide = (id, hidden) => setGone((prev) => ({ ...prev, [id]: hidden }));
+  // Out of the shared summary too, so the tab's badge (which reads the same request) drops at once.
+  const dropFromSummary = useCallback((id) => mutate(
+    (d) => (d && Array.isArray(d.suggestions) ? { ...d, suggestions: d.suggestions.filter((x) => x.id !== id) } : d),
+    { revalidate: false },
+  ), [mutate]);
 
   const apply = useCallback(async (s) => {
     setBusy(s.id);
@@ -42,13 +47,14 @@ export function useSuggestions() {
     if (!result) return toast.error("Couldn’t do that", { description: s.title });
     if (result.ok === false) return toast.warning("Not done", { description: result.blocked_reason?.message ?? s.title });
     hide(s.id, true);
+    dropFromSummary(s.id);
     setDone((prev) => [{ id: `done-${s.id}`, what: s.title, client: s.client, mode: "Approved", when: "just now" }, ...prev]);
     // Some suggestions finish on another screen (scaling a creative test opens its wizard).
     if (typeof result.redirect === "string" && result.redirect) return router.push(result.redirect);
     const count = (result.succeeded ?? []).length;
     toast.success(count ? `Applied to ${count} ad${count === 1 ? "" : "s"}` : "Done", { description: s.title });
     mutate();
-  }, [mutateCache, mutate, router]);
+  }, [mutateCache, mutate, router, dropFromSummary]);
 
   const dismiss = useCallback(async (s) => {
     hide(s.id, true);
@@ -58,9 +64,10 @@ export function useSuggestions() {
       hide(s.id, false);
       return toast.error("Couldn’t dismiss that", { description: s.title });
     }
+    dropFromSummary(s.id);
     setDone((prev) => [{ id: `dismissed-${s.id}`, what: s.title, client: s.client, mode: "Dismissed", when: "just now" }, ...prev]);
-    toast("Suggestion dismissed", { description: s.title });
-  }, [mutateCache]);
+    toast(s.hasAction !== false ? "Suggestion declined" : "Suggestion dismissed", { description: s.title });
+  }, [mutateCache, dropFromSummary]);
 
   const suggestions = useMemo(() => shaped.suggestions.filter((s) => !gone[s.id]), [shaped.suggestions, gone]);
   // What was acted on here shows at once; once the server's own record of it arrives, that one is kept.

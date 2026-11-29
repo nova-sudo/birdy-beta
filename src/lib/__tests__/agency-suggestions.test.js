@@ -32,7 +32,7 @@ describe("shapeSummary", () => {
       { id: "d", severity: "LOW", title: "Turn back on “Old ad”", rule_kind: "revive_winner", stats: [{ label: "Spent", value: "$3,000" }] },
     ] })
     expect(suggestions.map((s) => s.id)).toEqual(["d", "a", "b", "c"])
-    expect(suggestions[0]).toMatchObject({ stake: 3000, action: "Turn it back on" })
+    expect(suggestions[0]).toMatchObject({ stake: 3000, action: "Turn it back on", hasAction: true })
   })
 
   it("keeps what was done and what was dismissed in the history, and says which", () => {

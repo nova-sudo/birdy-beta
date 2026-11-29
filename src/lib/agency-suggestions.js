@@ -63,6 +63,8 @@ export function shapeSummary(data) {
         ruleKind: s.rule_kind ?? "",
         stake: stakeOf(s.stats),
         action: actionLabel({ ruleKind: s.rule_kind, title: s.title, hasAction: s.has_action !== false }),
+        // A proposal: approving it makes a change. A flag with nothing to do only gets "Got it".
+        hasAction: s.has_action !== false,
         order,
       };
     })
