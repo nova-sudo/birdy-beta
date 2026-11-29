@@ -254,7 +254,26 @@ export function coachClientRows(groups, preset) {
 }
 
 /**
- * Clients by the share of their new leads that got a call, lowest first.
+ * One row per client the "New lead to close" funnel counts: every active client whose funnel is ready
+ * and has new leads in the CRM, with or without a call centre. So the ranked list adds up to the funnel
+ * above it, and a client nobody calls shows at 0% instead of dropping out.
+ */
+export function calledRows(groups) {
+  return activeGroups(groups)
+    .map((g) => ({ g, m: groupMetrics(g) }))
+    .filter(({ m }) => m.funnelCached > 0 && m.funnelInCrm > 0)
+    .map(({ g, m }) => ({
+      id: g.id,
+      name: m.name,
+      inCrm: m.funnelInCrm,
+      called: m.funnelCalled,
+      share: percent(m.funnelCalled, m.funnelInCrm),
+      noDialler: !groupHasCallCentre(g),
+    }));
+}
+
+/**
+ * Clients by the share of their new leads that got a call, lowest first (0% included).
  * @returns {{id, name, meta, value, bar, tone}[]}
  */
 export function calledByClient(rows, { limit = 6 } = {}) {
@@ -265,7 +284,7 @@ export function calledByClient(rows, { limit = 6 } = {}) {
     .map((r) => ({
       id: r.id,
       name: r.name,
-      meta: `${whole(r.called)} of ${whole(r.inCrm)} new in CRM`,
+      meta: `${whole(r.called)} of ${whole(r.inCrm)} new in CRM${r.noDialler ? " · no call centre" : ""}`,
       value: `${Math.round(r.share)}%`,
       bar: r.share,
       tone: r.share < 50 ? "danger" : "accent",

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest"
 import {
-  buyerClientRows, buyerFinding, buyerTiles, callFunnel, callSeries, callTotals, calledByClient, cheapestClients, coachClientRows, coachFinding, coachTiles,
+  buyerClientRows, buyerFinding, buyerTiles, callFunnel, callSeries, callTotals, calledByClient, calledRows, cheapestClients, coachClientRows, coachFinding, coachTiles,
   cplBands, cplChanges, cplStanding, previousByClient,
 } from "../section-birds-eye"
 
@@ -94,6 +94,23 @@ describe("Sales Coach", () => {
   it("ranks clients by the share of new leads called, lowest first", () => {
     const rows = [{ id: "a", name: "A", share: 60, inCrm: 10, called: 6 }, { id: "b", name: "B", share: 0, inCrm: 18, called: 0 }, { id: "c", name: "C", share: null }]
     expect(calledByClient(rows).map((r) => [r.name, r.value, r.tone])).toEqual([["B", "0%", "danger"], ["A", "60%", "accent"]])
+  })
+
+  it("ranks the same clients the funnel sums, 0% and no-dialler clients included", () => {
+    const groups = [
+      group("a", "Aura", { funnel: funnel(10, 10, 8, 1) }),
+      group("b", "Beaulea", { funnel: funnel(20, 20, 0, 0) }),
+      group("c", "No dialler", { provider: "none", funnel: funnel(5, 5, 0, 0) }),
+      group("d", "Not ready"),
+      group("e", "Gone", { status: "Inactive", funnel: funnel(5, 5, 0, 0) }),
+    ]
+    const ranked = calledByClient(calledRows(groups))
+    expect(ranked.map((r) => [r.name, r.value])).toEqual([["Beaulea", "0%"], ["No dialler", "0%"], ["Aura", "80%"]])
+    expect(ranked[1].meta).toBe("0 of 5 new in CRM · no call centre")
+    // The rows add up to the funnel's own counts.
+    const rows = calledRows(groups)
+    expect(rows.reduce((n, r) => n + r.inCrm, 0)).toBe(35)
+    expect(rows.reduce((n, r) => n + r.called, 0)).toBe(8)
   })
 
   it("sums the dialler's own days for the range and the window before", () => {

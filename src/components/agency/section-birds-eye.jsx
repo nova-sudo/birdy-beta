@@ -20,7 +20,7 @@ import { pdFontClass } from "@/lib/pd-fonts";
 import { buildFunnel } from "@/lib/portfolio-aggregate";
 import { diagnoseFunnel } from "@/lib/portfolio-metrics";
 import {
-  buyerClientRows, callFunnel, calledByClient, cheapestClients, coachClientRows, cplBands, cplChanges, previousByClient,
+  buyerClientRows, callFunnel, calledByClient, calledRows, cheapestClients, coachClientRows, cplBands, cplChanges, previousByClient,
 } from "@/lib/section-birds-eye";
 import { useClientGroupsWithSeries } from "@/lib/useClientGroupsWithSeries";
 import { useGranularity } from "@/lib/useGranularity";
@@ -270,7 +270,8 @@ function CplBands({ bands }) {
 function CoachCards({ data, preset, rangeLabel, format, scoped, dashboardHref }) {
   const { current, client, groups } = data;
   const rows = useMemo(() => coachClientRows(groups, preset), [groups, preset]);
-  const ranked = useMemo(() => calledByClient(rows), [rows]);
+  // Ranked over the same clients the funnel sums, so the two agree.
+  const ranked = useMemo(() => calledByClient(calledRows(groups)), [groups]);
   const funnel = useMemo(() => callFunnel(current), [current]);
   const row = scoped ? rows.find((r) => r.id === client.id) : null;
 
