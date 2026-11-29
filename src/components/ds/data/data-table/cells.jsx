@@ -7,7 +7,7 @@ import { CheckDiscIcon, ClockDiscIcon, CrossDiscIcon, InfoDiscIcon, MinusDiscIco
 const hasContent = (node) => node !== undefined && node !== null && node !== ""
 
 /**
- * Right-aligned amount; zero or negative reads quietly.
+ * Amount, left-aligned like every table cell; zero or negative reads quietly.
  *
  * @param {object} props
  * @param {number} props.value
@@ -20,7 +20,7 @@ function MoneyCell({ value, currency = "GBP", sub, className }) {
     <div
       data-ds="cells"
       data-slot="money-cell"
-      className={cn("flex flex-col items-end gap-1 text-right", className)}
+      className={cn("flex flex-col items-start gap-1", className)}
     >
       <span className={cn("num text-sm leading-5 font-medium", value > 0 ? "text-foreground" : "text-muted-foreground")}>
         {formatted}

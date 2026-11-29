@@ -417,12 +417,12 @@ function AccountsTable({ data, loading, onGrant }) {
             <TableRow className="border-b border-pd-border hover:bg-pd-table-head">
               <TableHead className={TH}>Account</TableHead>
               <TableHead className={TH}>Plan</TableHead>
-              <TableHead className={`${TH} text-right`}>Balance</TableHead>
-              <TableHead className={`${TH} text-right`}>Used · period</TableHead>
-              <TableHead className={`${TH} text-right`}>Used · all-time</TableHead>
-              <TableHead className={`${TH} text-right`}>Bought</TableHead>
-              <TableHead className={`${TH} text-right`}>Granted</TableHead>
-              <TableHead className={`${TH} text-right`}>Questions</TableHead>
+              <TableHead className={TH}>Balance</TableHead>
+              <TableHead className={TH}>Used · period</TableHead>
+              <TableHead className={TH}>Used · all-time</TableHead>
+              <TableHead className={TH}>Bought</TableHead>
+              <TableHead className={TH}>Granted</TableHead>
+              <TableHead className={TH}>Questions</TableHead>
               <TableHead className={TH}>Last used</TableHead>
               <TableHead className={`${TH} w-10`} />
             </TableRow>
@@ -451,16 +451,16 @@ function AccountsTable({ data, loading, onGrant }) {
                 <TableCell>
                   <Badge className={`text-[11px] font-bold ${PLAN_STYLES[a.plan] || PLAN_STYLES.Free}`}>{a.plan}</Badge>
                 </TableCell>
-                <TableCell className="text-right tabular-nums text-sm font-semibold text-pd-ink">
+                <TableCell className="tabular-nums text-sm font-semibold text-pd-ink">
                   {fmt(a.balance)}
                   {a.topup_balance > 0 && (
                     <span className="block text-[10px] font-normal text-pd-success">+{fmt(a.topup_balance)} top-up</span>
                   )}
                 </TableCell>
-                <TableCell className="text-right tabular-nums text-sm text-pd-body">
+                <TableCell className="tabular-nums text-sm text-pd-body">
                   {fmt(a.used_period)}{a.allowance > 0 && <span className="text-pd-faint"> / {fmt(a.allowance)}</span>}
                 </TableCell>
-                <TableCell className="text-right tabular-nums text-sm text-pd-body">
+                <TableCell className="tabular-nums text-sm text-pd-body">
                   {fmt(a.used_total)}
                   {a.used_total > 0 && (
                     <span className="block text-[10px] font-normal text-pd-faint">
@@ -473,18 +473,18 @@ function AccountsTable({ data, loading, onGrant }) {
                     </span>
                   )}
                 </TableCell>
-                <TableCell className="text-right tabular-nums text-sm">
+                <TableCell className="tabular-nums text-sm">
                   <span className={a.purchased_total > 0 ? "font-semibold text-pd-success" : "text-pd-faint"}>
                     {fmt(a.purchased_total)}
                   </span>
                   {a.topups > 0 && <span className="block text-[10px] text-pd-faint">{a.topups} order{a.topups > 1 ? "s" : ""}</span>}
                 </TableCell>
-                <TableCell className="text-right tabular-nums text-sm">
+                <TableCell className="tabular-nums text-sm">
                   <span className={a.granted_total > 0 ? "font-semibold text-pd-primary" : "text-pd-faint"}>
                     {fmt(a.granted_total)}
                   </span>
                 </TableCell>
-                <TableCell className="text-right tabular-nums text-sm text-pd-body">{fmt(a.questions)}</TableCell>
+                <TableCell className="tabular-nums text-sm text-pd-body">{fmt(a.questions)}</TableCell>
                 <TableCell className="text-xs text-pd-subtle whitespace-nowrap">{relative(a.last_used)}</TableCell>
                 <TableCell>
                   <Button

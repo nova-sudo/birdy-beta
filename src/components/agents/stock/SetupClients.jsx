@@ -401,7 +401,7 @@ export function SetupClients({ agent, clients, actions, flagOnly, setFlagOnly, o
                                     warning={Boolean(message)}
                                     value={row[key]}
                                     onChange={(e) => setRow(c.id, { [key]: e.target.value })}
-                                    className="pl-7 text-right font-mono"
+                                    className="pl-7 font-mono"
                                   />
                                 </div>
                               ))}
@@ -447,7 +447,7 @@ export function SetupClients({ agent, clients, actions, flagOnly, setFlagOnly, o
                     <td className={cn(TABLE_TD)}>
                       <Switch aria-label={`Watch ${c.name}`} checked={on} disabled={!c.account} onCheckedChange={(v) => toggle(c.id, v)} />
                     </td>
-                    <td className={cn(TABLE_TD, "text-right whitespace-nowrap")}>
+                    <td className={cn(TABLE_TD, "whitespace-nowrap")}>
                       {on && (row.own ? (
                         <Button size="sm" variant="link" onClick={() => useYourZones([c.id])}>
                           Use your zones

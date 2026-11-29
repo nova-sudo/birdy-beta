@@ -54,10 +54,11 @@ const SORT_LABEL = { asc: "ascending", desc: "descending" };
 /**
  * A header cell.
  *
- * @param {boolean} [props.numeric] right-aligned, for number columns
+ * @param {boolean} [props.numeric] a number column; left-aligned like every column (kept for callers)
  * @param {"asc"|"desc"|null} [props.sort] this column's current sort; pass with `onSort` to make the header a sort button
  * @param {() => void} [props.onSort] called when the header is pressed
  */
+// `numeric` is accepted and dropped so it never reaches the DOM.
 export function Th({ numeric = false, sort, onSort, className, children, ...props }) {
   const Arrow = sort === "asc" ? ArrowUp : ArrowDown;
   return (
@@ -69,7 +70,6 @@ export function Th({ numeric = false, sort, onSort, className, children, ...prop
         // shadow, not a border: a collapsed border does not travel with a sticky cell.
         "sticky top-0 z-10",
         TABLE_TH,
-        numeric && "text-right",
         className,
       )}
       {...props}
@@ -86,9 +86,8 @@ export function Th({ numeric = false, sort, onSort, className, children, ...prop
           )}
         >
           {/* The arrow keeps its space when the column is not sorted, so headers do not shift. */}
-          {numeric && <Arrow aria-hidden="true" className={cn("size-3", !sort && "opacity-0")} />}
           {children}
-          {!numeric && <Arrow aria-hidden="true" className={cn("size-3", !sort && "opacity-0")} />}
+          <Arrow aria-hidden="true" className={cn("size-3", !sort && "opacity-0")} />
         </button>
       ) : (
         children
@@ -99,7 +98,7 @@ export function Th({ numeric = false, sort, onSort, className, children, ...prop
 
 /**
  * A body cell.
- * @param {boolean} [props.numeric] right-aligned with figures that line up in columns
+ * @param {boolean} [props.numeric] tabular figures that line up in columns; left-aligned like every column
  * @param {boolean} [props.primary] the cell that names the row: semibold, in full ink
  */
 export function Td({ numeric = false, primary = false, className, ...props }) {

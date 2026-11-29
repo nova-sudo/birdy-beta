@@ -239,10 +239,11 @@ const StyledTable = ({
   }, [sortedData.length, pageSize]);
 
   /* ---------- NUMERIC COLUMNS ---------- */
-  // Figures sit flush right so the eye can compare magnitudes down a column;
-  // words stay flush left. A column declares `align`, or is read off the page
-  // in view: any numeric value makes it a numeric column. The name column is
-  // never numeric, whatever it holds.
+  // Every column is flush left, numbers included. A numeric column only takes
+  // tabular figures so digits line up. A column declares `align` (`"right"`
+  // now only marks it numeric; nothing is right-aligned), or is read
+  // off the page in view: any numeric value makes it a numeric column. The name
+  // column is never numeric, whatever it holds.
   const numericColumns = useMemo(() => {
     const set = new Set();
     visibleColumns.forEach((col, colIdx) => {
@@ -588,9 +589,7 @@ const StyledTable = ({
                         label, so it marks where the column came from without
                         crowding the word it belongs to. */}
                     <div
-                      className={`flex h-full w-full items-center gap-2 ${TABLE_PAD_X} ${
-                        numericColumns.has(col.id) ? "flex-row-reverse" : ""
-                      }`}
+                      className={`flex h-full w-full items-center gap-2 ${TABLE_PAD_X}`}
                     >
                       <button
                         onClick={() => col.sortable && handleSort(col.id)}
@@ -871,7 +870,7 @@ const StyledTable = ({
                                   <span
                                     className={`min-w-0 flex items-center gap-2 w-full overflow-hidden ${
                                       row._isCreating || row._isPending ? "text-pd-subtle" : ""
-                                    } ${numericColumns.has(col.id) ? "justify-end" : ""}`}
+                                    }`}
                                   >
                                     {colIdx === 0 && clickableFirstColumn && !onRowClick ? (
                                       <button

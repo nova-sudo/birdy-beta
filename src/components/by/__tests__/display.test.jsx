@@ -195,8 +195,9 @@ describe("Table, Card and EmptyState", () => {
       </Card>,
     )
     expect(screen.getByRole("columnheader", { name: "Client" })).toHaveAttribute("scope", "col")
-    expect(screen.getByRole("columnheader", { name: "CPL" })).toHaveClass("text-right")
+    expect(screen.getByRole("columnheader", { name: "CPL" })).not.toHaveClass("text-right")
     expect(screen.getByRole("cell", { name: "£12.46" })).toHaveClass("tabular-nums")
+    expect(screen.getByRole("cell", { name: "£12.46" })).not.toHaveClass("text-right")
     await userEvent.click(screen.getByRole("row", { name: /Aura/ }))
     expect(onClick).toHaveBeenCalledOnce()
   })

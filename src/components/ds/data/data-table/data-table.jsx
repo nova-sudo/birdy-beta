@@ -115,8 +115,8 @@ const headerLabel = (column) =>
  * Both renderings are in the DOM; the container query hides the one that does not fit.
  *
  * Columns are TanStack `ColumnDef`s. `meta` opts a column into the toolbar:
- * `{ label, variant: "text" | "select" | "multiSelect", options: [{ value, label }], placeholder, cardHidden, align: "right" }`
- * (`align: "right"` right-aligns the head, for a number column; `cardHidden` is a boolean, or a function of the row
+ * `{ label, variant: "text" | "select" | "multiSelect", options: [{ value, label }], placeholder, cardHidden }`
+ * (every head and cell is left-aligned, number columns included; a legacy `align` is ignored. `cardHidden` is a boolean, or a function of the row
  * for a field only some rows have).
  * Keep `columns` and `data` referentially stable (memoise them): a new array each render re-runs the table.
  * Table and list both exist in the DOM, so tests should scope to `role=table` or `data-slot=data-table-card`.
@@ -302,7 +302,6 @@ function DataTable({
                 style={minWidthStyle(column)}
                 className={cn(
                   HEAD_CELL,
-                  column.columnDef.meta?.align === "right" && "text-right",
                   onColumnReorder && !locked && "cursor-grab",
                   // A pinned head is opaque in whatever the heads sit on: the frame, or the surface when bare.
                   pinned && cn(STICKY, bare ? "bg-background" : "bg-frame"),

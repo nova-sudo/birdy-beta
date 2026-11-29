@@ -27,9 +27,8 @@ const COLUMNS = [
   {
     accessorKey: "why",
     header: "Why",
-    meta: { align: "right" },
     cell: ({ getValue }) => (
-      <span className="block text-right text-xs text-muted-foreground tabular-nums">{getValue()}</span>
+      <span className="block text-xs text-muted-foreground tabular-nums">{getValue()}</span>
     ),
   },
 ]

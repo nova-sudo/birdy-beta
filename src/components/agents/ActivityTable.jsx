@@ -221,10 +221,10 @@ export function ActivityTable({ agentId, items, loading = false, onChanged, clas
       {
         id: "undo",
         header: () => <span className="sr-only">Undo</span>,
-        meta: { label: "", align: "right" },
+        meta: { label: "" },
         cell: ({ row: { original: r } }) =>
           r.canUndo && r.suggestionId ? (
-            <span className="flex justify-end">
+            <span className="flex">
               <Button
                 size="sm"
                 variant="ghost"

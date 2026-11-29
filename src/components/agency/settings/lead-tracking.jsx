@@ -120,7 +120,7 @@ export function LeadTracking() {
                         <Td className={row.lastHit ? "text-by-text-2" : "text-by-muted"}>{row.lastHit || "—"}</Td>
                         <Td numeric className={row.needsScript ? undefined : "text-by-muted"}>{row.needsScript ? row.captured : "—"}</Td>
                         <Td>
-                          <div className="flex items-center justify-end gap-1">
+                          <div className="flex items-center gap-1">
                             {row.siteId && row.needsScript && (
                               <Button kind="ghost" size="sm" title="Copy the link to send to whoever owns the site" onClick={() => copyInstallLink(row)}>
                                 <Copy aria-hidden="true" />Link
