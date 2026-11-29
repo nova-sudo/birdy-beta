@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest"
 import {
-  allowanceLeft, creditBreakdown, currentPlan, nextPlan, offeredPacks, periodLine, planAction, slotGrid, withoutParam,
+  allowanceLeft, creditBreakdown, currentPlan, nextPlan, offeredPacks, periodLine, planAction, railCredits, slotGrid, withoutParam,
 } from "../plan-billing"
 
 const PLANS = [{ id: "starter" }, { id: "growth" }, { id: "scale" }]
@@ -67,5 +67,22 @@ describe("period and credits", () => {
   it("drops one query flag and keeps the section", () => {
     expect(withoutParam("/settings?section=plan&topup=success", "topup")).toBe("/settings?section=plan")
     expect(withoutParam("/settings?topup=success", "topup")).toBe("/settings")
+  })
+})
+
+describe("railCredits", () => {
+  it("counts top-ups in what is left and in the ring's share", () => {
+    expect(railCredits({ status: {}, allowance: 1000, used: 560, balance: 440, topupBalance: 0 })).toEqual({ left: 440, percent: 44, label: undefined })
+    expect(railCredits({ status: {}, allowance: 1000, used: 1000, balance: 500, topupBalance: 500 }).percent).toBeCloseTo(33.33)
+  })
+
+  it("says how far over the plan is instead of a bare 0 credits, 0%", () => {
+    expect(railCredits({ status: {}, allowance: 1000, used: 1240, balance: 0 }).label).toBe("Plan credits used up · 240 over this period")
+    expect(railCredits({ status: {}, allowance: 1000, used: 1000, balance: 0 }).label).toBe("Plan credits used up")
+  })
+
+  it("has no ring without a plan allowance", () => {
+    expect(railCredits({ status: null, allowance: 1000 })).toBeNull()
+    expect(railCredits({ status: {}, allowance: 0 })).toBeNull()
   })
 })

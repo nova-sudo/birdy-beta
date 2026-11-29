@@ -13,6 +13,7 @@ import { useClientGroups } from "@/lib/useClientGroups";
 import { STEPS, allDone, setupHolds } from "@/lib/setup-steps";
 import { lockedSections, nextSection, setupPercent, teamDone, useTeamSetup } from "@/lib/team-setup";
 import { useSetup } from "@/lib/use-setup";
+import { railCredits } from "@/lib/plan-billing";
 import { AccountMenu } from "./account-menu";
 import { ClientActionsProvider, useClientActions } from "./client-actions";
 import { DESTINATIONS, activeRailId, clientHrefFrom, clientIdFromLocation, clientIdFromPath, isRebuilt, railHref, sectionBase } from "./nav";
@@ -57,7 +58,7 @@ export function AppShell({ children }) {
   const showSetup = setup.ready && !setup.failed && (birdyLeft || (team !== null && !teamDone(team)));
   const setupPct = setupPercent(setup.steps, team, { completed: setup.completed && setup.steps.plan === "done", total: STEPS.length });
   useSetupLock(setup, pathname, router);
-  const hasCredits = credits.status != null && credits.allowance > 0;
+  const ring = railCredits(credits);
 
   return (
     <ClientActionsProvider clientGroups={clientGroups} onChanged={invalidate}>
@@ -70,7 +71,7 @@ export function AppShell({ children }) {
         onHome={() => router.push(DESTINATIONS.ops)}
         counts={{ buyer: openWork ?? 0 }}
         locks={lockedSections(team)}
-        credits={hasCredits ? { left: credits.balance, percent: (credits.remainingAllowance / credits.allowance) * 100 } : undefined}
+        credits={ring ?? undefined}
         switcher={
           // Reading the address's query needs a Suspense boundary; until it resolves the switcher shows the path's client.
           <Suspense fallback={<WiredSwitcher clients={clients} value={clientIdFromPath(pathname)} onChange={() => {}} status="loading" />}>

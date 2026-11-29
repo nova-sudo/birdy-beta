@@ -62,7 +62,7 @@ export function RailBrand({ onHome }) {
  * @param {Record<string, number>} [props.counts] open suggestions per section id; a dot shows when above zero
  * @param {Record<string, boolean>} [props.locks] sections whose agent isn't set up yet; a lock shows instead of the dot
  * @param {React.ReactNode} [props.switcher] the ClientSwitcher
- * @param {{left: number, percent: number}} [props.credits]
+ * @param {{left: number, percent: number, label?: string}} [props.credits] `label` words the ring when "N credits left" would mislead
  * @param {{name: string}} [props.user] shown as a plain avatar; ignored when `account` is given
  * @param {React.ReactNode} [props.extra] sits under the sections, e.g. a RailMenuTile for pages without a tile
  * @param {React.ReactNode} [props.account] replaces the plain avatar, e.g. a RailAccount
@@ -95,9 +95,9 @@ export function Rail({ activeId, onSelect, onHome, counts = {}, locks = {}, swit
         </button>
       </Tooltip>
       {credits && (
-        <Tooltip side="right" label={`${credits.left.toLocaleString("en-GB")} credits left · ${Math.round(credits.percent)}%`}>
+        <Tooltip side="right" label={credits.label ?? `${credits.left.toLocaleString("en-GB")} credits left · ${Math.round(credits.percent)}%`}>
           <span tabIndex={0} className={cn("grid size-10 place-items-center rounded-by-lg", FOCUS_RING)}>
-            <CreditsRing left={credits.left} percent={credits.percent} />
+            <CreditsRing left={credits.left} percent={credits.percent} label={credits.label} />
           </span>
         </Tooltip>
       )}

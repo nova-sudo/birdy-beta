@@ -113,3 +113,21 @@ export function withoutParam(href, ...keys) {
   const query = url.searchParams.toString();
   return `${url.pathname}${query ? `?${query}` : ""}`;
 }
+
+/**
+ * The rail's credits ring, from useCredits(): what is left (plan allowance plus top-ups), its share of
+ * everything the period gave, and the words for it. Past the allowance with nothing left (metering
+ * goes on while enforcement is off) it says how far over, not a bare "0 credits left, 0%".
+ * @returns {{left: number, percent: number, label?: string} | null} null when there is no plan allowance
+ */
+export function railCredits({ status, allowance = 0, used = 0, balance = 0, topupBalance = 0 } = {}) {
+  if (status == null || !(allowance > 0)) return null;
+  const total = allowance + Math.max(0, topupBalance);
+  const left = Math.max(0, balance);
+  const percent = total > 0 ? Math.min(100, (left / total) * 100) : 0;
+  const n = (v) => Math.round(v).toLocaleString("en-GB");
+  const over = used - allowance;
+  // With credits left the ring's own words ("440 credits left, 44%") are right.
+  const label = left > 0 ? undefined : over > 0 ? `Plan credits used up · ${n(over)} over this period` : "Plan credits used up";
+  return { left, percent, label };
+}
