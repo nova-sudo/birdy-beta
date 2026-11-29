@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, CalendarClock, Check, CircleAlert, Clock, Hash, Send, Undo2, X } from "lucide-react";
+import { ArrowUpRight, CalendarClock, Check, CircleAlert, Clock, Hash, Lock, Send, Undo2, X } from "lucide-react";
 import { AgentAvatar, Button, Card, Notice, Pill, cn } from "@/components/by";
 import { AGENTS, agentInfo } from "@/lib/agent-route";
 import { PROPOSAL_STATUSES, SUB_AGENT_KIND, applyProposal, dismissProposal, proposalErrorMessage, receiptLine, undoErrorMessage, undoProposal } from "@/lib/proposals-api";
@@ -38,6 +38,18 @@ export function blockedReason(proposal) {
   if (!r) return null;
   if (typeof r === "string") return r.trim() || null;
   return typeof r.message === "string" && r.message.trim() ? r.message.trim() : "It was refused before the change was made.";
+}
+
+/**
+ * Why approving a change that is still waiting would not make it, or null. The server can say so before the
+ * owner decides: `locked_reason`, or a `blocked_reason` already on the pending proposal (Meta budget changes
+ * while the Budgets permission is off). Same shapes as blockedReason: a string or {code, message}.
+ */
+export function pendingLock(proposal) {
+  const r = proposal?.locked_reason ?? proposal?.blocked_reason;
+  if (!r) return null;
+  if (typeof r === "string") return r.trim() || null;
+  return typeof r.message === "string" && r.message.trim() ? r.message.trim() : "This change is locked, so approving it won’t make it.";
 }
 
 /** The address of the owning agent's own chat, opened on the conversation the change went to. */
@@ -148,6 +160,9 @@ export function ProposalCard({ proposal, onUpdate }) {
     );
   }
 
+  // Locked (say the Budgets permission is off): approving records the decision but changes nothing yet.
+  const lock = pendingLock(proposal);
+
   return (
     <Card className="flex flex-col gap-2.5 px-3.5 py-3" role="group" aria-label={`Proposal: ${title}`}>
       <div className="flex items-center gap-2 text-by-body-sm">
@@ -157,11 +172,14 @@ export function ProposalCard({ proposal, onUpdate }) {
       </div>
       <h4 className="text-by-body-lg font-semibold text-by-text">{title}</h4>
       {proposal.detail && <p className="rounded-by-md bg-by-canvas px-3 py-2 text-by-body-sm text-by-text-2 whitespace-pre-line">{proposal.detail}</p>}
+      {lock && <Notice tone="warning" icon={<Lock aria-hidden="true" />}>{lock}</Notice>}
       {failure && <Notice tone="danger">{proposalErrorMessage(failure.err)}</Notice>}
       <div className="flex flex-wrap items-center gap-2">
         <Button kind="primary" size="sm" loading={busy === "approve"} disabled={busy != null} onClick={() => decide("approve")}><Check aria-hidden="true" />Approve</Button>
         <Button size="sm" loading={busy === "dismiss"} disabled={busy != null} onClick={() => decide("dismiss")}>Decline</Button>
-        <span className="ml-auto text-by-caption text-by-muted">{busy === "approve" ? `${owner.name} is making the change…` : `${owner.name} makes the change`}</span>
+        <span className="ml-auto text-by-caption text-by-muted">
+          {lock ? "Approving won’t change it while this is locked" : busy === "approve" ? `${owner.name} is making the change…` : `${owner.name} makes the change`}
+        </span>
       </div>
     </Card>
   );

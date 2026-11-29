@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import "@/components/by/__tests__/jsdom"
-import { ReplyProposals, approvedChatClient, blockedReason } from "../chat/proposal-card"
+import { ReplyProposals, approvedChatClient, blockedReason, pendingLock } from "../chat/proposal-card"
 
 const calls = { apply: vi.fn(), dismiss: vi.fn(), undo: vi.fn(), patch: vi.fn(), approve: vi.fn(), reject: vi.fn() }
 const remember = vi.fn()
@@ -232,6 +232,25 @@ describe("an approved change that was refused", () => {
     expect(blockedReason({ blocked_reason: "Stale" })).toBe("Stale")
     expect(blockedReason({ blocked_reason: { code: "x" } })).toBe("It was refused before the change was made.")
     expect(blockedReason({})).toBeNull()
+  })
+})
+
+describe("a waiting change that is locked (A8/F6)", () => {
+  const BUDGET = (o) => P({ title: "Raise daily budget to £14.00", kind: "apply_meta_change", ...o })
+
+  it("says approving won't change the budget, with the server's reason, instead of who makes the change", () => {
+    render(<ReplyProposals proposals={[BUDGET({ blocked_reason: { code: "budgets_off", message: "Budget changes are locked: turn on the Budgets permission for Marketing Guru first." } })]} onUpdate={vi.fn()} />)
+    const card = screen.getByRole("group", { name: "Proposal: Raise daily budget to £14.00" })
+    expect(within(card).getByText(/Budget changes are locked: turn on the Budgets permission/)).toBeInTheDocument()
+    expect(card).toHaveTextContent("Approving won’t change it while this is locked")
+    expect(card).not.toHaveTextContent("Marketing Guru makes the change")
+  })
+
+  it("reads an optional locked_reason too, and says nothing when neither is sent", () => {
+    render(<ReplyProposals proposals={[BUDGET({ locked_reason: "Budgets permission is off." })]} onUpdate={vi.fn()} />)
+    expect(screen.getByText("Budgets permission is off.")).toBeInTheDocument()
+    expect(pendingLock({ blocked_reason: { code: "x" } })).toBe("This change is locked, so approving it won’t make it.")
+    expect(pendingLock({})).toBeNull()
   })
 })
 
