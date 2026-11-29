@@ -14,6 +14,7 @@ import { AGENTS, subAgentContextHref } from "@/lib/agent-route";
 import { fetcher } from "@/lib/fetcher";
 import { usePendingProposals } from "@/lib/proposals-api";
 import { useSubAgents } from "@/lib/sub-agents";
+import { conversationTitle } from "@/lib/chat-markers";
 
 /**
  * Where a proposal came from, as words and a link: the chat it was made in (opened in the chat of
@@ -40,7 +41,7 @@ export function originOf(proposal, chats, subNames, parent) {
     const base = AGENTS[chat?.agent]?.chat ?? AGENTS.birdy.chat;
     return {
       kind: "chat",
-      text: chat?.title ? `From your chat “${chat.title}”` : "From a chat",
+      text: chat?.title ? `From your chat “${conversationTitle(chat.title)}”` : "From a chat",
       href: proposal.session_id ? `${base}?c=${encodeURIComponent(proposal.session_id)}` : null,
       link: "Open the chat",
     };

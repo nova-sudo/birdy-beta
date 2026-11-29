@@ -17,6 +17,7 @@ import { apiRequest } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import BirdyChat from "@/components/chat/BirdyChat"
+import { conversationTitle } from "@/lib/chat-markers"
 
 export function ClientAskBirdy({ clientId, clientName, initialMessage }) {
   const [threads, setThreads] = useState([])
@@ -137,7 +138,7 @@ export function ClientAskBirdy({ clientId, clientName, initialMessage }) {
                     activeSessionId === thread.session_id ? "text-pd-primary" : "text-pd-body"
                   }`}
                 >
-                  {thread.title}
+                  {conversationTitle(thread.title)}
                 </p>
                 <p
                   className={`mt-1 text-[11px] ${

@@ -10,6 +10,7 @@ import { OPS_SECTION, resolveSection, sessionKey } from "@/components/agency/sec
 import { sectionTabHref, useSectionTabs } from "@/components/agency/tabs";
 import { SectionMore } from "@/components/agency/section-more";
 import { groupConversations, scopeLine } from "@/lib/agent-chat";
+import { conversationTitle } from "@/lib/chat-markers";
 import { apiRequest } from "@/lib/api";
 import { greeting } from "@/lib/birds-eye";
 import { hydrateChat, resetChat, syncProposals } from "@/lib/chat-store";
@@ -201,12 +202,12 @@ export function AgencyChat({ section: which }) {
                           onClick={() => !selected && open(c.session_id)}
                           className={`block w-full cursor-pointer rounded-by-md px-2.5 py-2 pr-9 text-left transition-colors duration-(--by-dur-fast) ease-by-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-by-accent ${selected ? "bg-by-accent-soft" : "hover:bg-by-canvas"}`}
                         >
-                          <span className={`block truncate text-by-body font-semibold ${selected ? "text-by-accent" : "text-by-text"}`} title={c.title}>{c.title || "Untitled"}</span>
+                          <span className={`block truncate text-by-body font-semibold ${selected ? "text-by-accent" : "text-by-text"}`} title={conversationTitle(c.title)}>{conversationTitle(c.title) || "Untitled"}</span>
                           <span className="block truncate text-by-caption text-by-muted">{scopeLine(c)}</span>
                         </button>
                         <Button
                           kind="ghost" size="sm" iconOnly
-                          aria-label={`Delete conversation: ${c.title || "Untitled"}`}
+                          aria-label={`Delete conversation: ${conversationTitle(c.title) || "Untitled"}`}
                           loading={deleting === c.session_id}
                           onClick={() => remove(c.session_id)}
                           className="absolute top-1.5 right-1 opacity-0 focus-visible:opacity-100 group-hover:opacity-100"

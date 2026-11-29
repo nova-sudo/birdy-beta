@@ -8,6 +8,7 @@ import { AlertTriangle, Check, Columns3, Copy, LayoutDashboard, Undo2 } from "lu
 import BirdyAvatar from "@/components/birdy/BirdyAvatar"
 import { EASE_SPRING } from "@/components/motion"
 import { parseChatUI } from "@/lib/chat-ui-parser"
+import { userMessageText } from "@/lib/chat-markers"
 import { mdComponents } from "@/lib/chat-markdown"
 import { delatex } from "@/lib/chat-math"
 import { removeBirdyView } from "@/lib/view-catalogues"
@@ -30,7 +31,9 @@ export default function MessageBubble({
 }) {
   const isUser = message.role === "user"
 
-  if (isUser && message.content?.startsWith("[UI_RESPONSE]")) return null
+  // Protocol turns (a form's answer, an approved proposal) never show their markers.
+  const userText = isUser ? userMessageText(message.content) : null
+  if (isUser && message.content && userText === null) return null
 
   const parsed = !isUser ? parseChatUI(message.content) : null
 
@@ -54,7 +57,7 @@ export default function MessageBubble({
               ))}
             </div>
           )}
-          {message.content && <p className="whitespace-pre-wrap text-[14px] leading-relaxed">{message.content}</p>}
+          {userText && <p className="whitespace-pre-wrap text-[14px] leading-relaxed">{userText}</p>}
         </div>
       </motion.div>
     )

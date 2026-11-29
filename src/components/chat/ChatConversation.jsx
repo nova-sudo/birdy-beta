@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import Link from "next/link"
 import { apiRequest } from "@/lib/api"
 import { useChat, sendChatMessage, seedSessionId, markUISubmitted } from "@/lib/chat-store"
+import { isHiddenUserMessage } from "@/lib/chat-markers"
 import { announceViewOps, readViewCatalogues } from "@/lib/view-catalogues"
 import { useAiCredentials } from "@/hooks/useAiCredentials"
 import { useCredits } from "@/hooks/useCredits"
@@ -377,7 +378,7 @@ export default function ChatConversation({
 
   const isHidden = (m, i) =>
     m.role === "user" && (
-      m.content?.startsWith("[UI_RESPONSE]") ||
+      isHiddenUserMessage(m) ||
       (hideInitialMessage && i === 0 && m.content === initialMessage)
     )
   const visibleMessages = messages.filter((m, i) => !isHidden(m, i))
