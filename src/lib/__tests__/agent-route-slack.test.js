@@ -43,6 +43,12 @@ describe("Slack work on a route", () => {
     expect(pastTense("Building the preview")).toBe("Built the preview")
     expect(pastTense("Sending a test to Slack")).toBe("Sent a test to Slack")
     expect(pastTense("Creating the report")).toBe("Created the report")
+    // In an agent's chat these only propose: nothing is made until the owner approves.
+    expect(pastTense("Creating the report", "create_slack_report")).toBe("Proposed the report")
+    expect(pastTense("Proposing the report", "propose_report")).toBe("Proposed the report")
+    expect(pastTense("Proposed a change", "propose_action")).toBe("Proposed a change")
+    expect(pastTense("A new sub-agent", "propose_sub_agent")).toBe("Proposed a new sub-agent")
+    expect(slackSummary([{ name: "create_slack_report", label: "Creating the report" }])).toBe("Proposed the report")
     expect(pastTense("Slack reports")).toBe("Slack reports")
     expect(slackSummary([{ label: "Building the preview" }, { label: "Checking channels" }])).toBe("Built the preview · Checked channels")
     expect(slackSummary([])).toBe("")

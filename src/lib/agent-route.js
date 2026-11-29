@@ -30,13 +30,17 @@ export const SLACK_INFO = { key: "slack", name: "Slack", role: "neutral", icon: 
 
 // The Slack tools by name, for routes saved before the server marked them with `kind: "slack"`.
 const SLACK_TOOLS = new Set([
-  "list_slack_reports", "list_report_metrics", "list_report_clients", "create_slack_report", "update_slack_report",
+  "list_slack_reports", "create_slack_report", "update_slack_report",
   "delete_slack_report", "send_test_slack_report", "preview_report", "list_slack_channels", "send_test_agent_report",
   "get_agent_slack_template", "set_agent_slack_template", "reset_agent_slack_template", "set_agent_slack_channel",
 ]);
 
+// Reads of Birdy's own catalogue (which metrics and clients a report can show): never a Slack step,
+// whatever kind the server gives them.
+const NOT_SLACK = new Set(["list_report_metrics", "list_report_clients"]);
+
 /** Whether a tool call worked in Slack. */
-export const isSlackTool = (tool) => tool?.kind === "slack" || SLACK_TOOLS.has(tool?.name);
+export const isSlackTool = (tool) => !NOT_SLACK.has(tool?.name) && (tool?.kind === "slack" || SLACK_TOOLS.has(tool?.name));
 
 const isSub = (key) => typeof key === "string" && key.startsWith("sub:");
 const num = (v) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : 0);
@@ -178,17 +182,32 @@ const PAST = {
   testing: "Tested", posting: "Posted", finding: "Found", looking: "Looked", resetting: "Reset", getting: "Got",
 };
 
-/** "Building the preview" -> "Built the preview". A label that isn't an "-ing" verb stays as it is. */
-export function pastTense(label) {
+// Tools that only propose: in an agent's chat nothing is made until the owner approves the card.
+// create_slack_report there returns a proposal, never a saved report.
+const PROPOSING_TOOLS = new Set(["create_slack_report"]);
+const proposes = (name) => /^(propose|draft)_/.test(str(name)) || PROPOSING_TOOLS.has(name);
+
+/**
+ * "Building the preview" -> "Built the preview". A label that isn't an "-ing" verb stays as it is.
+ * A tool that only proposes reads "Proposed …" ("Creating the report" -> "Proposed the report").
+ *
+ * @param {string} label the tool's label
+ * @param {string} [name] the tool's name, to tell a proposal from a change made
+ */
+export function pastTense(label, name) {
   const text = str(label);
   const [first, ...rest] = text.split(" ");
+  if (proposes(name) || /^(proposing|drafting)$/i.test(first ?? "")) {
+    if (/^[A-Za-z]+ing$/.test(first ?? "")) return ["Proposed", ...rest].join(" ");
+    return /^proposed$/i.test(first ?? "") ? text : `Proposed ${/^[A-Z](?![A-Z])/.test(text) ? text[0].toLowerCase() + text.slice(1) : text}`;
+  }
   const past = PAST[first?.toLowerCase()];
   return past ? [past, ...rest].join(" ") : text;
 }
 
 /** What a finished Slack stop says: each Slack step once, in the past tense. */
 export function slackSummary(tools) {
-  return [...new Set((tools ?? []).map((t) => pastTense(t.label)).filter(Boolean))].join(" · ");
+  return [...new Set((tools ?? []).map((t) => pastTense(t.label, t.name)).filter(Boolean))].join(" · ");
 }
 
 /** "Building the preview" stays a verb; "Slack reports" becomes "looking at reports". */

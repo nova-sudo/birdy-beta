@@ -6,7 +6,7 @@ import { AgentPart, RouteMap } from ".."
 
 const step = (over) => ({ id: "s1", agent: "birdy", name: "Birdy", kind: "orchestrator", status: "done", summary: "", question: null, asked_by: null, tools: [], answer: null, credits: 0, seconds: 0, ...over })
 const SLACK_TOOLS = [
-  { name: "list_report_metrics", label: "Report metrics", kind: "slack" },
+  { name: "list_slack_reports", label: "Slack reports", kind: "slack" },
   { name: "list_slack_channels", label: "Checking channels", kind: "slack" },
 ]
 
@@ -52,7 +52,7 @@ describe("Slack on the route map (2A)", () => {
     const { container } = render(<RouteMap route={route} />)
     const boxes = within(screen.getByRole("group", { name: "Agents in this reply" })).getAllByRole("button")
     expect(boxes[0]).toHaveTextContent("Looking at daily results…")
-    expect(boxes[1]).toHaveTextContent("Report metrics · Checked channels")
+    expect(boxes[1]).toHaveTextContent("Slack reports · Checked channels")
     // No line moves into an agent that is first; the Slack stop is done.
     expect(container.querySelector("[class*='animate-[by-flow']")).toBeNull()
   })
