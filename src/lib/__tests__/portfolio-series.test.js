@@ -318,3 +318,12 @@ describe("fillDays", () => {
     expect(fillDays(rows, null, null, (date) => ({ date }))).toBe(rows)
   })
 })
+
+describe("bucketSeries: today's point", () => {
+  it("says today's bucket is still filling, and leaves the others alone", async () => {
+    const { bucketSeries: bucket } = await import("@/lib/portfolio-series");
+    const now = new Date(2026, 10, 29, 15, 0);
+    const s = bucket([{ date: "2026-11-28" }, { date: "2026-11-29" }], (r) => r.date, "Daily", () => 1, { now });
+    expect(s.tooltipLabels).toEqual(["28 Nov 2026", "29 Nov 2026 (so far)"]);
+  });
+});

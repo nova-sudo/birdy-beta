@@ -107,8 +107,10 @@ export function fillDays(rows, start, end, blank) {
   return out.sort((a, b) => String(a.date).localeCompare(String(b.date)));
 }
 
-export function bucketSeries(rows, getDate, granularity, weight = () => 1) {
+export function bucketSeries(rows, getDate, granularity, weight = () => 1, { now = new Date() } = {}) {
   const bucket = BUCKET[granularity] ?? BUCKET.Daily;
+  // The bucket holding today is still filling: its readout says so, wherever this series is drawn.
+  const current = bucket.key(now);
   const totals = new Map();
 
   // Distinct date strings, not rows. The portfolio hands this every client's
@@ -165,7 +167,7 @@ export function bucketSeries(rows, getDate, granularity, weight = () => 1) {
     values: ordered.map((b) => b.value),
     labels: ordered.map((b, i) => (i % step === 0 ? bucket.label(b.date) : "")),
     // Tooltips stay complete — thinning is about the axis, not the data.
-    tooltipLabels: ordered.map((b) => bucket.tooltip(b.date)),
+    tooltipLabels: ordered.map((b) => (b.key === current ? `${bucket.tooltip(b.date)} (so far)` : bucket.tooltip(b.date))),
   };
 }
 

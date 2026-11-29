@@ -393,3 +393,13 @@ describe("buildLeaderboards", () => {
     expect(buildLeaderboards(many, money, 5).Leads).toHaveLength(5);
   });
 });
+
+describe("sharedCurrency", () => {
+  it("is the one currency every active client's ad account uses, else null", async () => {
+    const { sharedCurrency } = await import("@/lib/portfolio-aggregate");
+    expect(sharedCurrency([{ client_status: "Active", facebook: { currency: "gbp" } }, { client_status: "Active", ad_account_currency: "GBP" }])).toBe("GBP");
+    expect(sharedCurrency([{ client_status: "Active", facebook: { currency: "GBP" } }, { client_status: "Active", facebook: { currency: "USD" } }])).toBeNull();
+    expect(sharedCurrency([{ client_status: "Active", facebook: { currency: "USD" } }, { client_status: "Inactive", facebook: { currency: "GBP" } }])).toBe("USD");
+    expect(sharedCurrency([])).toBeNull();
+  });
+});

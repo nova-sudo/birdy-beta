@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { useClientGroupsWithSeries } from "@/lib/useClientGroupsWithSeries";
+import getSymbolFromCurrency from "currency-symbol-map";
 import { useCurrency } from "@/hooks/useCurrency";
 import { presetToDateRange } from "@/lib/date-utils";
 import { DATE_PRESETS, DEFAULT_DATE_PRESET } from "@/lib/constants";
@@ -12,6 +13,7 @@ import {
   buildFunnel,
   buildKpis,
   buildLeaderboards,
+  sharedCurrency,
 } from "@/lib/portfolio-aggregate";
 import {
   PREVIOUS_PERIOD,
@@ -108,7 +110,11 @@ export function usePortfolioData({
   // window's label — the one wrong state worse than a spinner.
   const presetSyncing = datePreset !== preset;
 
-  const { currencySymbol } = useCurrency("GBP");
+  const { currencySymbol: defaultSymbol } = useCurrency("GBP");
+  // Money reads in the accounts' own currency: one client's, or the portfolio's when every
+  // active client shares one. Only a mixed portfolio falls back to the owner's default.
+  const accountCurrency = useMemo(() => sharedCurrency(clientGroups), [clientGroups]);
+  const currencySymbol = (accountCurrency && getSymbolFromCurrency(accountCurrency)) || defaultSymbol;
 
   const [previousGroups, setPreviousGroups] = useState(null);
   // One row per day: { date, leads, closes }. Counted in Mongo, so this is the

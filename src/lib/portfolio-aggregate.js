@@ -132,6 +132,12 @@ const SUMMED = [
 ];
 
 /** Sum every additive figure across the portfolio, and derive the ratios. */
+/** The one ad-account currency every active client uses, or null when they differ or none says. */
+export function sharedCurrency(groups) {
+  const codes = new Set(activeGroups(groups).map((g) => (g.facebook?.currency || g.ad_account_currency || "").toUpperCase()).filter(Boolean));
+  return codes.size === 1 ? [...codes][0] : null;
+}
+
 export function aggregatePortfolio(groups) {
   const rows = activeGroups(groups).map(groupMetrics);
 
