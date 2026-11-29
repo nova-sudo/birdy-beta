@@ -29,3 +29,19 @@ describe("a conversation's second line", () => {
     expect(scopeLine({ scope: "global", updated_at: at(0, 8, 30) }, NOW)).toBe("All clients · 8:30 AM")
   })
 })
+
+describe("matchConversations", async () => {
+  const { matchConversations, chatCount } = await import("@/lib/agent-chat")
+  const rows = [{ title: "Palm beach bookings" }, { title: "Top clients" }]
+  it("matches titles here when the server sent no snippets", () => {
+    expect(matchConversations(rows, "palm")).toEqual([{ title: "Palm beach bookings", snippet: null }])
+  })
+  it("keeps the server's matches and drops a snippet the title already shows", () => {
+    const served = [{ title: "Palm beach bookings", snippet: "palm here too" }, { title: "Top clients", snippet: "…Palm Peach…" }]
+    expect(matchConversations(served, "Palm").map((r) => r.snippet)).toEqual([null, "…Palm Peach…"])
+  })
+  it("counts chats", () => {
+    expect(chatCount(1)).toBe("1 chat")
+    expect(chatCount(4)).toBe("4 chats")
+  })
+})

@@ -40,3 +40,29 @@ export function whenLabel(iso, now = new Date()) {
 /** The second line of a conversation row: who it is about and when. */
 export const scopeLine = (c, now = new Date()) =>
   [c.scope === "client" && c.client_name ? c.client_name : "All clients", whenLabel(c.updated_at, now)].filter(Boolean).join(" · ");
+
+/**
+ * The saved conversations that match a sidebar search.
+ *
+ * The server searches titles and message text when asked with `q` and gives each row a `snippet`
+ * (the matching words from a message; null when the title matched). A server that doesn't know `q`
+ * yet sends every row with no `snippet` at all: then the titles are matched here instead.
+ *
+ * @param {object[]} rows what GET /api/chat/conversations?q= sent
+ * @param {string} query what the owner typed
+ * @param {(title: string) => string} [titleOf] the title as the row shows it (markers taken off)
+ * @returns {object[]} the matching rows, each with `snippet` (string, or null when the title holds the match)
+ */
+export function matchConversations(rows, query, titleOf = (t) => t ?? "") {
+  const q = String(query ?? "").trim().toLowerCase();
+  const list = rows ?? [];
+  if (!q) return list;
+  const has = (text) => String(text ?? "").toLowerCase().includes(q);
+  const searched = list.some((c) => Object.prototype.hasOwnProperty.call(c, "snippet"));
+  if (!searched) return list.filter((c) => has(titleOf(c.title))).map((c) => ({ ...c, snippet: null }));
+  // The server's matches, with the snippet kept only where the title doesn't already show the words.
+  return list.map((c) => ({ ...c, snippet: !has(titleOf(c.title)) && c.snippet ? String(c.snippet) : null }));
+}
+
+/** "4 chats", "1 chat". */
+export const chatCount = (n) => `${n} ${n === 1 ? "chat" : "chats"}`;

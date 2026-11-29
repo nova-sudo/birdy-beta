@@ -144,3 +144,46 @@ describe("Birdy chat", () => {
     expect(await screen.findByText("Best creatives this month")).toBeInTheDocument()
   })
 })
+
+describe("searching the chats", () => {
+  it("asks the server with q after a pause, marks the words and shows a snippet when only a message matched", async () => {
+    apiRequest.mockImplementation((url) => {
+      if (url.startsWith("/api/chat/conversations?q=")) return ok({ conversations: [
+        { ...LIST[0], session_id: "p1", title: "Palm beach body bookings", snippet: null },
+        { ...LIST[1], session_id: "p2", title: "Top performing clients", snippet: "…Palm Peach Body Sculpt £6.75 CPL…" },
+      ] })
+      return ok({ conversations: LIST })
+    })
+    render(<AgencyChat />)
+    const list = screen.getByRole("navigation", { name: "Conversations" })
+    await within(list).findByText("Best creatives this month")
+    await userEvent.type(within(list).getByRole("searchbox", { name: "Search chats" }), "palm")
+    expect(await within(list).findByRole("status")).toHaveTextContent("2 chats")
+    expect(apiRequest).toHaveBeenCalledWith("/api/chat/conversations?q=palm")
+    // Only the last typed word went out: the search waits for the typing to pause.
+    expect(apiRequest.mock.calls.filter(([u]) => u.includes("?q=")).length).toBe(1)
+    const marks = within(list).getAllByText(/^palm$/i, { selector: "mark" })
+    expect(marks).toHaveLength(2)
+    expect(within(list).getByText(/Peach Body Sculpt/)).toBeInTheDocument()
+    // The date groups stay.
+    expect(within(list).getByRole("region", { name: "Today" })).toBeInTheDocument()
+    // Escape clears the search and brings the whole list back.
+    await userEvent.keyboard("{Escape}")
+    expect(within(list).getByRole("searchbox", { name: "Search chats" })).toHaveValue("")
+    expect(within(list).getByText("Which call centre is furthest behind?")).toBeInTheDocument()
+  })
+
+  it("matches titles here when the server does not search yet", async () => {
+    render(<AgencyChat />)
+    const list = screen.getByRole("navigation", { name: "Conversations" })
+    await within(list).findByText("Best creatives this month")
+    apiRequest.mockImplementation(() => ok({ conversations: LIST }))
+    await userEvent.type(within(list).getByRole("searchbox", { name: "Search chats" }), "creatives")
+    expect(await within(list).findByRole("status")).toHaveTextContent("1 chat")
+    expect(within(list).queryByText("Which call centre is furthest behind?")).not.toBeInTheDocument()
+    await userEvent.clear(within(list).getByRole("searchbox", { name: "Search chats" }))
+    await userEvent.type(within(list).getByRole("searchbox", { name: "Search chats" }), "zzz")
+    expect(await within(list).findByText("No chats match “zzz”.")).toBeInTheDocument()
+  })
+})
+
