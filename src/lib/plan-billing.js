@@ -114,27 +114,61 @@ export function withoutParam(href, ...keys) {
   return `${url.pathname}${query ? `?${query}` : ""}`;
 }
 
+/** Where the plan and its credits are managed. */
+export const BILLING_HREF = "/settings?section=plan";
+
+/**
+ * Credits used past the plan's allowance this period, when the backend says how many: it reports
+ * `used` capped at the allowance, so an overage only exists when it sends one (`overage`,
+ * `over_plan` or `extra_used`), or when an older payload's `used` runs past the allowance.
+ * @returns {number|null} null when the figure isn't known
+ */
+export function overPlanCredits(status, { allowance = 0, used = 0 } = {}) {
+  for (const key of ["overage", "over_plan", "extra_used"]) {
+    const v = Number(status?.[key]);
+    if (Number.isFinite(v) && v > 0) return v;
+  }
+  return used > allowance ? used - allowance : null;
+}
+
+/**
+ * The plan's state in words for the rail and the AI credits card, when "N credits left" would mislead.
+ * - "topup": the allowance is spent and replies draw on top-ups.
+ * - "over": nothing is left but credits aren't enforced, so replies keep running and the extra is
+ *   counted: calm, since nothing has stopped.
+ * - "out": nothing is left and credits are enforced: AI is paused until a top-up.
+ * @returns {{state: "topup"|"over"|"out", label: string, short: string} | null}
+ */
+export function creditsState({ status, allowance = 0, used = 0, balance = 0, topupBalance = 0, remainingAllowance, enforced = false } = {}) {
+  if (status == null) return null;
+  const n = (v) => Math.round(v).toLocaleString("en-GB");
+  const left = Math.max(0, balance);
+  const planLeft = remainingAllowance ?? Math.max(0, allowance - used);
+  if (left > 0) {
+    return planLeft <= 0 && topupBalance > 0 && allowance > 0
+      ? { state: "topup", label: `Using top-up credits · ${n(left)} left`, short: "Using top-ups" }
+      : null;
+  }
+  if (enforced) return { state: "out", label: "Out of credits · top up to keep using AI", short: "Out of credits" };
+  const over = overPlanCredits(status, { allowance, used });
+  return {
+    state: "over",
+    label: over ? `Over plan · ${n(over)} extra ${over === 1 ? "credit" : "credits"} this month` : "Over plan · extra use this month is counted",
+    short: "Over plan",
+  };
+}
+
 /**
  * The rail's credits ring, from useCredits(): what is left (plan allowance plus top-ups), its share of
- * everything the period gave, and the words for it when "N credits left" would mislead:
- * - the plan's allowance is spent and replies now draw on top-ups: "Using top-up credits · N left";
- * - nothing is left but replies still run because credits aren't enforced yet: it says replies are
- *   still being counted, not that credits are "used up" as if they had stopped;
- * - nothing is left and credits are enforced: replies are paused until a top-up.
- * @returns {{left: number, percent: number, label?: string} | null} null when there is no plan allowance
+ * everything the period gave, the words from creditsState() when "N credits left" would mislead, and
+ * where it opens (billing).
+ * @returns {{left: number, percent: number, label?: string, href: string} | null} null when there is no plan allowance
  */
-export function railCredits({ status, allowance = 0, used = 0, balance = 0, topupBalance = 0, remainingAllowance, enforced = false } = {}) {
+export function railCredits(credits = {}) {
+  const { status, allowance = 0, balance = 0, topupBalance = 0 } = credits;
   if (status == null || !(allowance > 0)) return null;
-  const topups = Math.max(0, topupBalance);
-  const total = allowance + topups;
+  const total = allowance + Math.max(0, topupBalance);
   const left = Math.max(0, balance);
   const percent = total > 0 ? Math.min(100, (left / total) * 100) : 0;
-  const n = (v) => Math.round(v).toLocaleString("en-GB");
-  const planLeft = remainingAllowance ?? Math.max(0, allowance - used);
-  const over = used - allowance;
-  let label;
-  if (left > 0) label = planLeft <= 0 && topups > 0 ? `Using top-up credits · ${n(left)} left` : undefined;
-  else if (enforced) label = "Out of credits · top up to keep using AI";
-  else label = over > 0 ? `Plan credits used up · ${n(over)} over, replies still counted` : "Plan credits used up · replies still run and are counted";
-  return { left, percent, label };
+  return { left, percent, label: creditsState(credits)?.label, href: BILLING_HREF };
 }

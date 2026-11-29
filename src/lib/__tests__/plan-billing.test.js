@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest"
 import {
-  allowanceLeft, creditBreakdown, currentPlan, nextPlan, offeredPacks, periodLine, planAction, railCredits, slotGrid, withoutParam,
+  allowanceLeft, BILLING_HREF, creditBreakdown, creditsState, currentPlan, overPlanCredits, nextPlan, offeredPacks, periodLine, planAction, railCredits, slotGrid, withoutParam,
 } from "../plan-billing"
 
 const PLANS = [{ id: "starter" }, { id: "growth" }, { id: "scale" }]
@@ -72,13 +72,20 @@ describe("period and credits", () => {
 
 describe("railCredits", () => {
   it("counts top-ups in what is left and in the ring's share", () => {
-    expect(railCredits({ status: {}, allowance: 1000, used: 560, balance: 440, topupBalance: 0 })).toEqual({ left: 440, percent: 44, label: undefined })
+    expect(railCredits({ status: {}, allowance: 1000, used: 560, balance: 440, topupBalance: 0 })).toEqual({ left: 440, percent: 44, label: undefined, href: BILLING_HREF })
     expect(railCredits({ status: {}, allowance: 1000, used: 1000, balance: 500, topupBalance: 500 }).percent).toBeCloseTo(33.33)
   })
 
-  it("says replies still run and are counted when the plan is used up but credits aren't enforced", () => {
-    expect(railCredits({ status: {}, allowance: 1000, used: 1240, balance: 0 }).label).toBe("Plan credits used up · 240 over, replies still counted")
-    expect(railCredits({ status: {}, allowance: 1000, used: 1000, balance: 0 }).label).toBe("Plan credits used up · replies still run and are counted")
+  it("says the account is over plan, calmly, when the plan is used up but credits aren't enforced", () => {
+    // Hadley's real status: used is capped at the allowance, so the extra isn't known without a backend figure.
+    expect(railCredits({ status: { used: 10000, allowance: 10000, balance: 0, enforced: false, out: true }, allowance: 10000, used: 10000, balance: 0 }).label).toBe("Over plan · extra use this month is counted")
+    expect(railCredits({ status: { overage: 3249.4 }, allowance: 10000, used: 10000, balance: 0 }).label).toBe("Over plan · 3,249 extra credits this month")
+    expect(railCredits({ status: {}, allowance: 1000, used: 1240, balance: 0 }).label).toBe("Over plan · 240 extra credits this month")
+    expect(railCredits({ status: {}, allowance: 1000, used: 1000, balance: 0 }).label).not.toMatch(/used up|replies still/)
+  })
+
+  it("links the ring to billing", () => {
+    expect(railCredits({ status: {}, allowance: 1000, used: 0, balance: 1000 }).href).toBe("/settings?section=plan")
   })
 
   it("says top-ups are being used once the plan's allowance is spent", () => {
@@ -94,5 +101,31 @@ describe("railCredits", () => {
   it("has no ring without a plan allowance", () => {
     expect(railCredits({ status: null, allowance: 1000 })).toBeNull()
     expect(railCredits({ status: {}, allowance: 0 })).toBeNull()
+  })
+})
+
+describe("overPlanCredits", () => {
+  it("reads whichever overage field the backend sends", () => {
+    expect(overPlanCredits({ overage: 12 })).toBe(12)
+    expect(overPlanCredits({ over_plan: 7 })).toBe(7)
+    expect(overPlanCredits({ extra_used: 1 })).toBe(1)
+  })
+  it("falls back to used past the allowance, else unknown", () => {
+    expect(overPlanCredits({}, { allowance: 100, used: 130 })).toBe(30)
+    expect(overPlanCredits({}, { allowance: 100, used: 100 })).toBeNull()
+    expect(overPlanCredits(null)).toBeNull()
+  })
+})
+
+describe("creditsState", () => {
+  it("is over, not out, when nothing is left and credits aren't enforced", () => {
+    expect(creditsState({ status: {}, allowance: 100, used: 100, balance: 0, enforced: false }).state).toBe("over")
+    expect(creditsState({ status: { extra_used: 1 }, allowance: 100, used: 100, balance: 0 }).label).toBe("Over plan · 1 extra credit this month")
+  })
+  it("is out when enforced, topup while top-ups pay, and nothing while plan credits are left", () => {
+    expect(creditsState({ status: {}, allowance: 100, used: 100, balance: 0, enforced: true }).short).toBe("Out of credits")
+    expect(creditsState({ status: {}, allowance: 100, used: 100, balance: 30, topupBalance: 30, remainingAllowance: 0 }).state).toBe("topup")
+    expect(creditsState({ status: {}, allowance: 100, used: 10, balance: 90 })).toBeNull()
+    expect(creditsState({ status: null })).toBeNull()
   })
 })

@@ -87,6 +87,11 @@ describe("Rail", () => {
     expect(screen.getByRole("img", { name: "4,359 credits left, 44%" })).toBeInTheDocument()
     expect(screen.getByRole("img", { name: "Hadley" })).toBeInTheDocument()
   })
+
+  it("makes the credits ring a billing link when given an href", () => {
+    render(<Rail activeId="ops" credits={{ left: 0, percent: 0, label: "Over plan · 12 extra credits this month", href: "/settings?section=plan" }} />)
+    expect(screen.getByRole("link", { name: "Over plan · 12 extra credits this month · open billing" })).toHaveAttribute("href", "/settings?section=plan")
+  })
 })
 
 describe("CreditsRing", () => {

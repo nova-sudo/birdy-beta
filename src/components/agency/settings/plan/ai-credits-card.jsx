@@ -7,7 +7,7 @@
 import { Plus } from "lucide-react";
 import { Button, Card, Disclosure, Pill, Skeleton } from "@/components/by";
 import { useCredits } from "@/hooks/useCredits";
-import { allowanceLeft, creditBreakdown } from "@/lib/plan-billing";
+import { allowanceLeft, creditBreakdown, creditsState } from "@/lib/plan-billing";
 import { AllowanceRing, CardHeading } from "./plan-parts";
 
 const n0 = (n) => Math.round(Number(n) || 0).toLocaleString("en-GB");
@@ -31,7 +31,12 @@ function UsageBars({ days }) {
 }
 
 export function AiCreditsCard({ usage, onTopUp }) {
-  const { status, loading, balance, topupBalance, allowance, remainingAllowance, isOut, low, enforced } = useCredits();
+  const credits = useCredits();
+  const { status, loading, balance, topupBalance, allowance, remainingAllowance, low, enforced } = credits;
+  // Out only when credits are enforced; past the plan with enforcement off, replies keep running.
+  const state = creditsState(credits)?.state;
+  const isOut = state === "out";
+  const over = state === "over";
   const data = usage.usage;
   const breakdown = creditBreakdown(data);
 
@@ -45,14 +50,14 @@ export function AiCreditsCard({ usage, onTopUp }) {
   }
 
   const pct = allowanceLeft(allowance, remainingAllowance);
-  const tone = isOut ? "danger" : low ? "warning" : "accent";
+  const tone = isOut ? "danger" : low || over ? "warning" : "accent";
 
   return (
     <Card padded className="flex flex-col p-5">
       <CardHeading
         title="AI credits"
         sub="About one cent of AI work each"
-        aside={isOut ? <Pill tone="danger">Out of credits</Pill> : low ? <Pill tone="warning">Running low</Pill> : null}
+        aside={isOut ? <Pill tone="danger">Out of credits</Pill> : over ? <Pill tone="warning">Over plan</Pill> : low ? <Pill tone="warning">Running low</Pill> : null}
       />
       <div className="mt-3 flex items-center gap-4.5">
         {pct != null && <AllowanceRing percent={pct} tone={tone} />}
@@ -66,7 +71,11 @@ export function AiCreditsCard({ usage, onTopUp }) {
               {n0(data.total_credits)} used in 30 days · {n0(data.total_questions)} {data.total_questions === 1 ? "question" : "questions"} asked
             </p>
           )}
-          {!enforced && status && <p className="mt-0.5 text-by-caption text-by-muted">Metering is live; usage isn’t blocked yet.</p>}
+          {over ? (
+            <p className="mt-0.5 text-by-caption text-by-text-2">{creditsState(credits).label.replace(/^Over plan · /, "Over plan: ")}. Replies keep running; top up or change plan to cover it.</p>
+          ) : (
+            !enforced && status && <p className="mt-0.5 text-by-caption text-by-muted">Metering is live; usage isn’t blocked yet.</p>
+          )}
           <Button kind="soft" size="sm" className="mt-2.5" onClick={onTopUp}><Plus aria-hidden="true" />Top up</Button>
         </div>
       </div>

@@ -62,7 +62,7 @@ export function RailBrand({ onHome }) {
  * @param {Record<string, number>} [props.counts] open suggestions per section id; a dot shows when above zero
  * @param {Record<string, boolean>} [props.locks] sections whose agent isn't set up yet; a lock shows instead of the dot
  * @param {React.ReactNode} [props.switcher] the ClientSwitcher
- * @param {{left: number, percent: number, label?: string}} [props.credits] `label` words the ring when "N credits left" would mislead
+ * @param {{left: number, percent: number, label?: string, href?: string}} [props.credits] `label` words the ring when "N credits left" would mislead; `href` makes it a link (billing)
  * @param {{name: string}} [props.user] shown as a plain avatar; ignored when `account` is given
  * @param {React.ReactNode} [props.extra] sits under the sections, e.g. a RailMenuTile for pages without a tile
  * @param {React.ReactNode} [props.account] replaces the plain avatar, e.g. a RailAccount
@@ -96,9 +96,16 @@ export function Rail({ activeId, onSelect, onHome, counts = {}, locks = {}, swit
       </Tooltip>
       {credits && (
         <Tooltip side="right" label={credits.label ?? `${credits.left.toLocaleString("en-GB")} credits left · ${Math.round(credits.percent)}%`}>
-          <span tabIndex={0} className={cn("grid size-10 place-items-center rounded-by-lg", FOCUS_RING)}>
-            <CreditsRing left={credits.left} percent={credits.percent} label={credits.label} />
-          </span>
+          {credits.href ? (
+            // A plain link: the kit doesn't know the router, and billing is a full page anyway.
+            <a href={credits.href} aria-label={`${credits.label ?? `${credits.left.toLocaleString("en-GB")} credits left`} · open billing`} className={cn("grid size-10 place-items-center rounded-by-lg", LIFT, FOCUS_RING)}>
+              <CreditsRing left={credits.left} percent={credits.percent} label={credits.label} />
+            </a>
+          ) : (
+            <span tabIndex={0} className={cn("grid size-10 place-items-center rounded-by-lg", FOCUS_RING)}>
+              <CreditsRing left={credits.left} percent={credits.percent} label={credits.label} />
+            </span>
+          )}
         </Tooltip>
       )}
       {account ?? (user && <UserAvatar name={user.name} />)}

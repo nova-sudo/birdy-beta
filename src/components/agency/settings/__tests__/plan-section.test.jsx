@@ -32,6 +32,7 @@ const SUBSCRIBED = {
 const FREE = { subscribed: false, plan: { id: "free" }, status: "inactive", client_count: 0, client_limit: 0 }
 
 let billing
+let creditsStatus
 const calls = []
 function ok(body, status = 200) {
   return Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) })
@@ -40,11 +41,12 @@ beforeEach(() => {
   vi.clearAllMocks()
   calls.length = 0
   billing = SUBSCRIBED
+  creditsStatus = { balance: 4359, allowance: 10000, remaining_allowance: 4400, topup_balance: 0, enforced: true }
   window.history.replaceState(null, "", "/settings?section=plan")
   vi.mocked(apiRequest).mockImplementation((url, opts = {}) => {
     calls.push(`${opts.method || "GET"} ${url}`)
     if (url === "/api/billing/status") return ok(billing)
-    if (url === "/api/credits/status") return ok({ balance: 4359, allowance: 10000, remaining_allowance: 4400, topup_balance: 0, enforced: true })
+    if (url === "/api/credits/status") return ok(creditsStatus)
     if (url.startsWith("/api/credits/usage")) return ok({ total_credits: 5593, total_questions: 415, by_day: [{ date: "2026-11-20", credits: 120, questions: 9 }], by_feature: { ask_birdy: 4000, suggestions: 1593 } })
     if (url === "/api/credits/topup-packs") return ok({ packs: [{ id: "p1", credits: 1000, price: 10, plan_id: "plan_p1" }, { id: "p10", credits: 10000, price: 80, plan_id: "plan_p10" }] })
     if (url === "/api/billing/portal-url") return ok({ portal_url: "https://whop.example/portal" })
@@ -69,6 +71,14 @@ describe("PlanSection", () => {
     expect(screen.getByText("7 of 10")).toBeInTheDocument()
     expect(screen.getByText("$297 / month")).toBeInTheDocument()
     expect(await screen.findByText("5,593 used in 30 days · 415 questions asked")).toBeInTheDocument()
+  })
+
+  it("calls an unenforced account past its plan over plan, not out of credits", async () => {
+    creditsStatus = { balance: 0, allowance: 10000, used: 10000, remaining_allowance: 0, topup_balance: 0, enforced: false, out: true, low: true }
+    renderSection()
+    expect(await screen.findByText("Over plan")).toBeInTheDocument()
+    expect(screen.queryByText("Out of credits")).toBeNull()
+    expect(screen.getByText(/Over plan: extra use this month is counted\. Replies keep running/)).toBeInTheDocument()
   })
 
   it("opens the Whop portal from Manage billing", async () => {
