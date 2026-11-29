@@ -112,7 +112,10 @@ export function CallCentreOverview({
   const chart = metric && {
     ...metric,
     subtitle: `${presetLabel(datePreset)} · ${metric.subtitle}`,
-    plottedNote: activeTile.chartKey !== activeTile.key ? `Plotted: ${metric.total}` : undefined,
+    // Also when the curve's own sum differs from the figure above it (the two come from different
+    // caches), so the chart never passes for the headline number it doesn't add up to.
+    plottedNote: activeTile.chartKey !== activeTile.key || metric.total !== formatTotal(activeTile.key, totals[activeTile.key] ?? 0)
+      ? `Plotted: ${metric.total}` : undefined,
   }
 
   // A failed fetch must not read as a quiet week: every figure below sums an

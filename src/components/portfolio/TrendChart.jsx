@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { TrendPlot } from "./TrendPlot";
+import { describeSeries } from "./series-label";
 import { deltaTone } from "@/lib/portfolio-metrics";
 import { PdCard } from "./PdCard";
 import { PdSegmented } from "./PdSegmented";
@@ -82,8 +83,7 @@ export function TrendChart({ chart, metrics, activeMetric, onMetricChange, redra
       <p className="sr-only">
         {chart.title}, {chart.subtitle}. {chart.total}
         {chart.direction ? `, ${chart.direction} ${chart.delta} on the previous period` : ""}
-        {chart.coverage ? `, ${chart.coverage}` : ""}. {chart.values.length} data points, from{" "}
-        {chart.pointValues[0]} to {chart.pointValues[chart.values.length - 1]}.
+        {chart.coverage ? `, ${chart.coverage}` : ""}. {describeSeries({ ...chart, total: null })}
       </p>
 
       <TrendPlot chart={chart} redrawKey={redrawKey} />

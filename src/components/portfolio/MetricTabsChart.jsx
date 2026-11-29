@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DeltaPill } from "./DeltaPill";
 import { LoadingPulse } from "./LoadingPulse";
 import { TrendPlot } from "./TrendPlot";
+import { describeSeries } from "./series-label";
 
 // ─── Metric tabs over a chart ───────────────────────────────────────────────
 // The hub hero: a row of figures across the top of the card, and the trend of
@@ -190,8 +191,7 @@ export function MetricTabsChart({
             </div>
             <p className="sr-only">
               {chart.title}, {chart.subtitle}.{chart.plottedNote ? ` ${chart.plottedNote}.` : ""}{" "}
-              {chart.values.length} data points, from {chart.pointValues[0]} to{" "}
-              {chart.pointValues[chart.values.length - 1]}.
+              {describeSeries(chart)}
             </p>
             <TrendPlot chart={chart} redrawKey={redrawKey} heightClassName="h-[160px]" />
           </>
