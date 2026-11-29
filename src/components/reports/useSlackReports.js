@@ -29,6 +29,12 @@ async function send(path, method, body) {
   return res.json()
 }
 
+/**
+ * Posts a test of a saved report to its channel now: {status: "sent"} or {status, error}.
+ * The Reports pages and the report card in chat both send a test this way.
+ */
+export const sendSlackReportTest = (id) => send(`/api/slack-reports/${encodeURIComponent(id)}/test`, "POST")
+
 /** Who a report belongs to. A report saved before reports had owners is Birdy's. */
 export const ownerOf = (report) => report?.owner || "birdy"
 
@@ -94,7 +100,7 @@ export function useSlackReports(owner) {
     [mutate],
   )
 
-  const test = useCallback((id) => send(`/api/slack-reports/${id}/test`, "POST"), [])
+  const test = useCallback((id) => sendSlackReportTest(id), [])
 
   return { reports, max: data?.max ?? 20, isLoading, error, retry: () => mutate(), create, update, setEnabled, remove, test }
 }

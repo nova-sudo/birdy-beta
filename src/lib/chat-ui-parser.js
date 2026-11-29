@@ -148,3 +148,15 @@ export function parseChatUI(content) {
 
   return { segments }
 }
+
+/** What starts a hidden note in a chat: a card answer, or the server's note of a decision on a card. */
+export const UI_RESPONSE = "[UI_RESPONSE]"
+
+/**
+ * A message the owner never sees in the thread: the note a card answer or a card decision leaves for
+ * the agent. Written by the page after a form, and by the server after a card is approved, declined
+ * or a test is sent, so it can come back from history with leading white space.
+ */
+export function isUiResponse(message) {
+  return message?.role === "user" && typeof message.content === "string" && message.content.trimStart().startsWith(UI_RESPONSE)
+}

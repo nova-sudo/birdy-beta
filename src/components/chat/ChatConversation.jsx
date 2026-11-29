@@ -11,6 +11,7 @@ import { useCredits } from "@/hooks/useCredits"
 import AiCredentialsEmptyState from "@/components/chat/AiCredentialsEmptyState"
 import OutOfCreditsEmptyState from "@/components/chat/OutOfCreditsEmptyState"
 import MessageBubble from "@/components/chat/MessageBubble"
+import { UI_RESPONSE, isUiResponse } from "@/lib/chat-ui-parser"
 import TypingIndicator from "@/components/chat/TypingIndicator"
 import ChatComposer from "@/components/chat/ChatComposer"
 import ScopePicker, { ALL_CLIENTS } from "@/components/chat/ScopePicker"
@@ -372,14 +373,11 @@ export default function ChatConversation({
       // Store-tracked so a reopened modal doesn't re-offer answered forms.
       markUISubmitted(sessionKey, uiKey)
     }
-    sendMessage(`[UI_RESPONSE] ${JSON.stringify(values)}`)
+    sendMessage(`${UI_RESPONSE} ${JSON.stringify(values)}`)
   }
 
   const isHidden = (m, i) =>
-    m.role === "user" && (
-      m.content?.startsWith("[UI_RESPONSE]") ||
-      (hideInitialMessage && i === 0 && m.content === initialMessage)
-    )
+    isUiResponse(m) || (m.role === "user" && hideInitialMessage && i === 0 && m.content === initialMessage)
   const visibleMessages = messages.filter((m, i) => !isHidden(m, i))
   const isEmpty = visibleMessages.length === 0 && !intro
 

@@ -29,6 +29,20 @@ describe("ChatThread with route maps", () => {
     expect(screen.queryByRole("group", { name: "Agents in this reply" })).not.toBeInTheDocument()
   })
 
+  it("hides the notes card decisions leave for the agent, from the page or the server", () => {
+    const messages = [
+      { role: "user", content: "Make a CPL report" },
+      { role: "assistant", content: "Here it is." },
+      { role: "user", content: '[UI_RESPONSE] {"pick":"a"}' },
+      { role: "user", content: '\n[UI_RESPONSE] Approved the report card "CPL Alert": report created, id r_abc.' },
+      { role: "assistant", content: "Done, it is live." },
+    ]
+    render(<ChatThread name="Marketing Guru" chat={chatWith({ messages })} />)
+    expect(screen.getByText("Make a CPL report")).toBeInTheDocument()
+    expect(screen.getByText("Done, it is live.")).toBeInTheDocument()
+    expect(screen.queryByText(/UI_RESPONSE/)).not.toBeInTheDocument()
+  })
+
   it("puts the map above a reply that has a route and opens an agent's part under it", async () => {
     render(<ChatThread name="Sales Coach" partPlacement="inline" chat={chatWith({ messages: [{ role: "user", content: "Why?" }, { role: "assistant", content: "The leads changed.", route: ROUTE }] })} />)
     const map = screen.getByRole("group", { name: "Agents in this reply" })
