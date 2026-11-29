@@ -168,7 +168,7 @@ export function BirdsEye() {
         <div className="flex flex-col gap-3.5">
           <div>
             <div className="flex items-center gap-3 text-by-body-sm font-medium text-by-text-2">
-              <span>{rangeLabel} · {scoped ? client?.name ?? "Client" : `${clientCount} client${clientCount === 1 ? "" : "s"}`}</span>
+              <span>{rangeLabel} · {scoped ? client?.name ?? "Client" : `${clientCount} active client${clientCount === 1 ? "" : "s"}`}</span>
               {scoped && client && (
                 <Link href={clientDetailHref(client.id)} className="ml-auto inline-flex items-center gap-1 rounded-by-sm font-semibold text-by-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-by-accent">
                   Open client page<ArrowRight aria-hidden="true" className="size-3.5" />

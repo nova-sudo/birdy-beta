@@ -14,6 +14,17 @@ const STATUS_WORDS = { danger: "at risk", warning: "at risk", success: "on track
 const ROW = "flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-by-md px-2.5 text-left font-medium [&_svg]:size-4 [&_svg]:shrink-0";
 
 /**
+ * "49 clients · 33 active": every client in the list, and how many are active (a status of their own;
+ * inactive ones have none). Bird's Eye counts the active ones, so the two read the same.
+ */
+export function clientCountLabel(clients) {
+  const all = clients?.length ?? 0;
+  const active = (clients ?? []).filter((c) => c.status).length;
+  const total = `${all} client${all === 1 ? "" : "s"}`;
+  return active < all ? `${total} · ${active} active` : total;
+}
+
+/**
  * Scopes the whole app to one client, or back to the agency.
  *
  * Opens from the dark tile at the top of the rail or with ⌘K. Typing filters,
@@ -136,7 +147,7 @@ export function ClientSwitcher({ clients, value, onChange, status = "ready", onR
             {option(rows[1], 1, <>
               <LayoutGrid aria-hidden="true" />
               <span className="flex-1">Agency view</span>
-              <span className="text-by-body-sm font-normal text-by-muted">{clients.length} clients</span>
+              <span className="text-by-body-sm font-normal text-by-muted">{clientCountLabel(clients)}</span>
             </>, !current && "font-semibold")}
             <div aria-hidden="true" className="mx-1 my-1.5 h-px bg-by-line" />
 

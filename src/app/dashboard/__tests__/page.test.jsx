@@ -450,7 +450,9 @@ describe("Portfolio Dashboard", () => {
       months[month] = (months[month] ?? 0) + d.leads;
     }
     for (const [month, leads] of Object.entries(months)) {
-      expect(screen.getByRole("button", { name: `${month}: ${leads}` })).toBeInTheDocument();
+      // The month holding today is still filling, and its readout says so.
+      const label = month === format(new Date(), "MMMM yyyy") ? `${month} (so far)` : month;
+      expect(screen.getByRole("button", { name: `${label}: ${leads}` })).toBeInTheDocument();
     }
   });
 

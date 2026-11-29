@@ -61,7 +61,7 @@ describe("Bird's Eye for the agency", () => {
     expect(hook.args).toMatchObject({ preset: "last_7d", clientId: null, chartMetric: "leads" })
     expect(screen.getByRole("heading", { level: 1, name: "Agency Ops" })).toBeInTheDocument()
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/^Good (morning|afternoon|evening), Hadley\.$/)
-    expect(screen.getByText("Last 7 days · 33 clients")).toBeInTheDocument()
+    expect(screen.getByText("Last 7 days · 33 active clients")).toBeInTheDocument()
     expect(screen.getByText("Closes are down 53% on the previous 7 days")).toBeInTheDocument()
   })
 
@@ -118,7 +118,7 @@ describe("Bird's Eye for the agency", () => {
     route.search = "range=last_30d"
     render(<BirdsEye />)
     expect(hook.args.preset).toBe("last_30d")
-    expect(screen.getByText("Last 30 days · 33 clients")).toBeInTheDocument()
+    expect(screen.getByText("Last 30 days · 33 active clients")).toBeInTheDocument()
     // No previous period for this range, so no movement is claimed.
     hook.result = result({ previous: null })
     await userEvent.click(screen.getByRole("button", { name: "Date range: Last 30 days" }))
