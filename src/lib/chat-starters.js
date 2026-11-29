@@ -31,7 +31,7 @@ const BY_PAGE = {
   dashboard: [
     { label: "Summarise the week", prompt: "Give me a summary of portfolio performance this week." },
     { label: "Biggest mover", prompt: "Which client moved the most this week, up or down, and why?" },
-    { label: "Where is the funnel leaking?", prompt: "Where in the funnel are we losing the most this week?" },
+    { label: "Where is the funnel leaking?", prompt: "Show the funnel stage by stage for the last 7 days, from impressions to won, and say where we lose the most." },
     { label: "Create an alert", prompt: "Help me create an alert." },
   ],
   campaigns: [

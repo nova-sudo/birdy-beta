@@ -23,6 +23,18 @@ const percent = (part, all) => (all > 0 ? (part / all) * 100 : null);
  * Where a client's cost per lead sits against the limit set for it.
  * @returns {"under"|"over"|"nolimit"|"none"} "none": no leads (or no spend) to price
  */
+/**
+ * A client's CPL limit, or null. The server resolves it (`cpl_target`): the client's own target, else the
+ * band derived from its own history, as the agents use. The stored £50 is only the agency default on most
+ * clients, so it never counts here, and an implausible target is no limit at all (QA round 2, D3).
+ * An older server without `cpl_target` falls back to the stored value.
+ */
+export function cplLimit(g) {
+  const t = g?.cpl_target;
+  if (t) return !t.implausible && Number(t.target) > 0 ? Number(t.target) : null;
+  return Number(g?.targets?.cpl) > 0 ? Number(g.targets.cpl) : null;
+}
+
 export function cplStanding(cpl, limit) {
   if (cpl == null || !(cpl > 0)) return "none";
   if (!(limit > 0)) return "nolimit";
@@ -34,7 +46,7 @@ export function buyerClientRows(groups) {
   return activeGroups(groups).map((g) => {
     const m = groupMetrics(g);
     const cpl = m.leads > 0 && m.spend > 0 ? m.spend / m.leads : null;
-    const limit = Number(g.targets?.cpl) > 0 ? Number(g.targets.cpl) : null;
+    const limit = cplLimit(g);
     return { id: g.id, name: m.name, spend: m.spend, leads: m.leads, closes: m.closes, cpl, limit, standing: cplStanding(cpl, limit) };
   });
 }
