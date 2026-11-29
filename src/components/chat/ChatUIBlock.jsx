@@ -10,9 +10,9 @@ import Image from "next/image"
 /**
  * ChatUIBlock — inline interactive form fields inside chat bubbles.
  *
- * Radio fields auto-submit on selection (no button needed).
- * Checkboxes require a confirm button.
- * Mixed forms (text + radio etc.) show a submit button.
+ * Every form waits for its Confirm button, radio-only ones too: a choice can
+ * cost credits or start an action (a paid call analysis), so one stray click
+ * must never answer for the owner. Confirm stays off until a choice is made.
  */
 export default function ChatUIBlock({ fields = [], onSubmit, disabled = false }) {
   const [values, setValues] = useState(() => {
@@ -37,18 +37,13 @@ export default function ChatUIBlock({ fields = [], onSubmit, disabled = false })
     })
   }
 
-  const isRadioOnly = fields.length === 1 && fields[0].type === "radio"
+  // A radio question has no answer until one is picked.
+  const unanswered = fields.some(f => f.type === "radio" && !values[f.id])
 
-  const handleRadioSelect = (id, val) => {
-    const next = { ...values, [id]: val }
-    setValues(next)
-    if (isRadioOnly && !disabled) {
-      setTimeout(() => onSubmit?.(next), 80)
-    }
-  }
+  const handleRadioSelect = (id, val) => setValue(id, val)
 
   const handleSubmit = () => {
-    if (disabled) return
+    if (disabled || unanswered) return
     onSubmit?.(values)
   }
 
@@ -80,6 +75,7 @@ export default function ChatUIBlock({ fields = [], onSubmit, disabled = false })
                   <button
                     key={opt.value}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => handleRadioSelect(field.id, opt.value)}
                     className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-full border text-left text-sm transition-[background-color,border-color,transform] duration-200 active:scale-[.98] ${
                       selected
@@ -196,19 +192,18 @@ export default function ChatUIBlock({ fields = [], onSubmit, disabled = false })
         </div>
       ))}
 
-      {/* Confirm button — only for non-radio-only forms */}
-      {!isRadioOnly && (
-        <div className="flex justify-end pt-1">
-          <Button
-            onClick={handleSubmit}
-            size="sm"
-            className="h-8 px-4 text-xs gap-1.5"
-          >
-            <Check className="h-3.5 w-3.5" />
-            Confirm
-          </Button>
-        </div>
-      )}
+      {/* Every form is sent with its Confirm button, never by a click on a choice. */}
+      <div className="flex justify-end pt-1">
+        <Button
+          onClick={handleSubmit}
+          disabled={unanswered}
+          size="sm"
+          className="h-8 px-4 text-xs gap-1.5"
+        >
+          <Check className="h-3.5 w-3.5" />
+          Confirm
+        </Button>
+      </div>
     </div>
   )
 }
