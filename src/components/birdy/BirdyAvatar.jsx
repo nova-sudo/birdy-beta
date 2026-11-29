@@ -25,7 +25,7 @@ export default function BirdyAvatar({ size = 40, tone = "tint", className, ...bi
     <span
       aria-hidden="true"
       className={cn(
-        "flex shrink-0 items-end justify-center overflow-hidden rounded-full border",
+        "flex shrink-0 select-none items-end justify-center overflow-hidden rounded-full border",
         TONES[tone] ?? TONES.tint,
         className
       )}

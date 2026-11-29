@@ -4,6 +4,8 @@
    Set --birdy-speed-k (1 = normal, 2 = half speed) to retime everything.
    Ported verbatim from the design handoff (design_handoff_birdy_animations). */
 
+/* Decorative: its glyphs ("?", "!", "z") are SVG text that must never be selected or copied. */
+.birdy, .birdy *{ -webkit-user-select: none; user-select: none; pointer-events: none; }
 .birdy [data-p]{
   animation-timing-function: cubic-bezier(.34,1.56,.64,1);
   animation-iteration-count: infinite;
