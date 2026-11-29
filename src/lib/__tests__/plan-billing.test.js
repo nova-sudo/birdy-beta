@@ -76,9 +76,19 @@ describe("railCredits", () => {
     expect(railCredits({ status: {}, allowance: 1000, used: 1000, balance: 500, topupBalance: 500 }).percent).toBeCloseTo(33.33)
   })
 
-  it("says how far over the plan is instead of a bare 0 credits, 0%", () => {
-    expect(railCredits({ status: {}, allowance: 1000, used: 1240, balance: 0 }).label).toBe("Plan credits used up · 240 over this period")
-    expect(railCredits({ status: {}, allowance: 1000, used: 1000, balance: 0 }).label).toBe("Plan credits used up")
+  it("says replies still run and are counted when the plan is used up but credits aren't enforced", () => {
+    expect(railCredits({ status: {}, allowance: 1000, used: 1240, balance: 0 }).label).toBe("Plan credits used up · 240 over, replies still counted")
+    expect(railCredits({ status: {}, allowance: 1000, used: 1000, balance: 0 }).label).toBe("Plan credits used up · replies still run and are counted")
+  })
+
+  it("says top-ups are being used once the plan's allowance is spent", () => {
+    expect(railCredits({ status: {}, allowance: 1000, used: 1000, balance: 300, topupBalance: 300, remainingAllowance: 0 }).label).toBe("Using top-up credits · 300 left")
+    // Plan credits still left: the plain "N credits left" is right.
+    expect(railCredits({ status: {}, allowance: 1000, used: 900, balance: 400, topupBalance: 300, remainingAllowance: 100 }).label).toBeUndefined()
+  })
+
+  it("says replies are paused when nothing is left and credits are enforced", () => {
+    expect(railCredits({ status: {}, allowance: 1000, used: 1000, balance: 0, enforced: true }).label).toBe("Out of credits · top up to keep using AI")
   })
 
   it("has no ring without a plan allowance", () => {

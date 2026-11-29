@@ -116,18 +116,25 @@ export function withoutParam(href, ...keys) {
 
 /**
  * The rail's credits ring, from useCredits(): what is left (plan allowance plus top-ups), its share of
- * everything the period gave, and the words for it. Past the allowance with nothing left (metering
- * goes on while enforcement is off) it says how far over, not a bare "0 credits left, 0%".
+ * everything the period gave, and the words for it when "N credits left" would mislead:
+ * - the plan's allowance is spent and replies now draw on top-ups: "Using top-up credits · N left";
+ * - nothing is left but replies still run because credits aren't enforced yet: it says replies are
+ *   still being counted, not that credits are "used up" as if they had stopped;
+ * - nothing is left and credits are enforced: replies are paused until a top-up.
  * @returns {{left: number, percent: number, label?: string} | null} null when there is no plan allowance
  */
-export function railCredits({ status, allowance = 0, used = 0, balance = 0, topupBalance = 0 } = {}) {
+export function railCredits({ status, allowance = 0, used = 0, balance = 0, topupBalance = 0, remainingAllowance, enforced = false } = {}) {
   if (status == null || !(allowance > 0)) return null;
-  const total = allowance + Math.max(0, topupBalance);
+  const topups = Math.max(0, topupBalance);
+  const total = allowance + topups;
   const left = Math.max(0, balance);
   const percent = total > 0 ? Math.min(100, (left / total) * 100) : 0;
   const n = (v) => Math.round(v).toLocaleString("en-GB");
+  const planLeft = remainingAllowance ?? Math.max(0, allowance - used);
   const over = used - allowance;
-  // With credits left the ring's own words ("440 credits left, 44%") are right.
-  const label = left > 0 ? undefined : over > 0 ? `Plan credits used up · ${n(over)} over this period` : "Plan credits used up";
+  let label;
+  if (left > 0) label = planLeft <= 0 && topups > 0 ? `Using top-up credits · ${n(left)} left` : undefined;
+  else if (enforced) label = "Out of credits · top up to keep using AI";
+  else label = over > 0 ? `Plan credits used up · ${n(over)} over, replies still counted` : "Plan credits used up · replies still run and are counted";
   return { left, percent, label };
 }
