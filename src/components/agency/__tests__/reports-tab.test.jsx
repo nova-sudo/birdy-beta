@@ -120,7 +120,7 @@ describe("Birdy › Reports", () => {
     wrap(<SlackReportPage reportId="r1" />)
     await userEvent.click(await screen.findByRole("button", { name: "Show a preview" }))
     expect(await screen.findByTestId("slack-preview")).toHaveTextContent("2 blocks")
-    expect(calls.find((c) => c.path === "/api/report-designer/preview").body).toEqual({ template: BRIEF.template, owner: "birdy" })
+    expect(calls.find((c) => c.path === "/api/report-designer/preview").body).toEqual({ template: BRIEF.template, owner: "birdy", trigger: BRIEF.trigger })
   })
 
   it("saves a change through the report form", async () => {

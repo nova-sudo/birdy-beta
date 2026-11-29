@@ -309,7 +309,7 @@ export function SlackReportPage({ reportId, scope = OPS_REPORTS }) {
         </CardSection>
         <CardSection title="What it says">
           <p className="mb-3 text-by-body text-by-text-2">{v.contents && v.contents !== v.what ? `${v.what}: ${v.contents}.` : v.what}</p>
-          <Preview load={() => reportPreview(report.template, scope.owner)} />
+          <Preview load={() => reportPreview(report.template, scope.owner, report.trigger)} />
         </CardSection>
       </Card>
 

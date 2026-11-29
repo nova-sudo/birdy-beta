@@ -59,7 +59,7 @@ describe("a report proposed in chat (1A)", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Approve and create" })).toBeEnabled())
     const [path, init] = vi.mocked(apiRequest).mock.calls[0]
     expect(path).toBe("/api/report-designer/preview")
-    expect(JSON.parse(init.body)).toEqual({ template: TEMPLATE, owner: "sales_coach" })
+    expect(JSON.parse(init.body)).toEqual({ template: TEMPLATE, owner: "sales_coach", trigger: { type: "schedule" } })
   })
 
   it("says when figures are samples", async () => {

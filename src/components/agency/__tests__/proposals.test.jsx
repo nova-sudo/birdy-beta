@@ -241,6 +241,7 @@ describe("approvedChatClient", () => {
     // Birdy's changes and Slack reports run agency-wide: the chat stays "All clients".
     expect(approvedChatClient({ agent: "birdy", kind: "create_alert", client_group_id: "g0" })).toBeNull()
     expect(approvedChatClient({ agent: "media_buyer", kind: "slack_report", client_group_id: "g0" })).toBeNull()
+    expect(approvedChatClient({ agent: "media_buyer", kind: "slack_report_test", client_group_id: "g0" })).toBeNull()
     expect(approvedChatClient({ agent: "media_buyer", kind: "pause_ad" })).toBeNull()
   })
 })
