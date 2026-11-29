@@ -149,6 +149,28 @@ export function parseChatUI(content) {
   return { segments }
 }
 
+/** What a stripped :::ui form block reads as. */
+export const OFFERED_A_FORM = "Offered a form."
+
+/**
+ * Text with its fenced blocks taken out, for places that draw plain text (the route panel's agent part):
+ * a :::ui form becomes "Offered a form.", any other block (chart, metric…) is dropped. Never shows raw
+ * `:::ui [...] :::` (QA round 3, F8).
+ */
+export function stripChatBlocks(content) {
+  if (!content || typeof content !== "string" || !content.includes(":::")) return content
+  const { segments } = parseChatUI(content)
+  // A form block too broken to parse: everything from its fence on is the form.
+  if (content.includes(":::ui") && !segments.some((s) => s.type === "ui")) {
+    return content.replace(/:::ui[\s\S]*$/, OFFERED_A_FORM).trim()
+  }
+  return segments
+    .map((s) => (s.type === "text" ? s.content : s.type === "ui" ? OFFERED_A_FORM : ""))
+    .filter(Boolean)
+    .join("\n\n")
+    .trim()
+}
+
 /** What starts a hidden note in a chat: a card answer, or the server's note of a decision on a card. */
 export const UI_RESPONSE = "[UI_RESPONSE]"
 

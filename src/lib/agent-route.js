@@ -10,6 +10,8 @@
 // A one-off helper a main agent started for one job (never saved) has kind "helper" and an
 // agent key "sub:helper-<id>": it is drawn like a sub-agent of that main agent, with no Context row.
 
+import { stripChatBlocks } from "./chat-ui-parser";
+
 /**
  * The main agents. `role` picks the colour pair in the kit (by-ops, by-buyer,
  * by-coach); `icon` is a name the kit maps to an icon, so this file stays free of React.
@@ -46,6 +48,8 @@ const isSub = (key) => typeof key === "string" && key.startsWith("sub:");
 const num = (v) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : 0);
 const str = (v) => (typeof v === "string" ? v.trim() : "");
 const strOrNull = (v) => str(v) || null;
+// An agent's own text with any raw :::ui (or other fenced) block taken out: the route panel draws plain text.
+const prose = (v) => str(stripChatBlocks(v));
 
 /**
  * Who an agent key is: its name, colour role and icon.
@@ -115,8 +119,8 @@ export function normalizeRoute(raw) {
       name: str(s.name),
       kind: KINDS.includes(s.kind) ? s.kind : AGENTS[s.agent]?.kind ?? (isSub(s.agent) ? "sub" : "main"),
       status: STEP_STATUS.includes(s.status) ? s.status : status === "working" ? "working" : "done",
-      summary: str(s.summary),
-      question: strOrNull(s.question),
+      summary: prose(s.summary),
+      question: prose(s.question) || null,
       asked_by: strOrNull(s.asked_by),
       tools: (Array.isArray(s.tools) ? s.tools : [])
         .filter((t) => t && (t.label || t.name))
@@ -126,7 +130,7 @@ export function normalizeRoute(raw) {
         }),
       doing: strOrNull(s.doing),
       doing_kind: s.doing_kind === "slack" && strOrNull(s.doing) ? "slack" : null,
-      answer: strOrNull(s.answer),
+      answer: prose(s.answer) || null,
       credits: num(s.credits),
       seconds: num(s.seconds),
     }));
