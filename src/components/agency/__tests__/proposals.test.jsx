@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import "@/components/by/__tests__/jsdom"
-import { ReplyProposals, approvedChatClient, blockedReason, pendingLock } from "../chat/proposal-card"
+import { ReplyProposals, approvedChatClient, blockedReason, detailWithoutLock, pendingLock } from "../chat/proposal-card"
 
 const calls = { apply: vi.fn(), dismiss: vi.fn(), undo: vi.fn(), patch: vi.fn(), approve: vi.fn(), reject: vi.fn() }
 const remember = vi.fn()
@@ -244,6 +244,17 @@ describe("a waiting change that is locked (A8/F6)", () => {
     expect(within(card).getByText(/Budget changes are locked: turn on the Budgets permission/)).toBeInTheDocument()
     expect(card).toHaveTextContent("Approving won’t change it while this is locked")
     expect(card).not.toHaveTextContent("Marketing Guru makes the change")
+  })
+
+  it("shows the lock the server works out on read for an older card, once (QA round 3, W9/F6)", () => {
+    const message = "Budget changes are locked: turn on the Budgets permission for Marketing Guru first."
+    render(<ReplyProposals proposals={[BUDGET({ title: "Fake it: £11.66 to £14.00 a day", detail: `${message} Raise it to £14.00 a day.`, blocked_reason: { code: "budgets_locked", message } })]} onUpdate={vi.fn()} />)
+    const card = screen.getByRole("group", { name: "Proposal: Fake it: £11.66 to £14.00 a day" })
+    expect(within(card).getAllByText(/Budget changes are locked/)).toHaveLength(1)
+    expect(within(card).getByText("Raise it to £14.00 a day.")).toBeInTheDocument()
+    expect(card).toHaveTextContent("Approving won’t change it while this is locked")
+    expect(detailWithoutLock("Just the change.", "Locked.")).toBe("Just the change.")
+    expect(detailWithoutLock("Locked.", "Locked.")).toBeNull()
   })
 
   it("reads an optional locked_reason too, and says nothing when neither is sent", () => {

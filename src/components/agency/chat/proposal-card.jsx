@@ -52,6 +52,17 @@ export function pendingLock(proposal) {
   return typeof r.message === "string" && r.message.trim() ? r.message.trim() : "This change is locked, so approving it won’t make it.";
 }
 
+/**
+ * The card's detail without the lock sentence at its start, since the lock notice says it (QA round 3, G4/F6):
+ * an older proposal's detail can open with the same words. Null when nothing else is left.
+ */
+export function detailWithoutLock(detail, lock) {
+  if (typeof detail !== "string" || !detail.trim()) return null;
+  if (!lock) return detail;
+  const text = detail.trim();
+  return text.startsWith(lock) ? text.slice(lock.length).replace(/^[\s.·:;-]+/, "").trim() || null : detail;
+}
+
 /** The address of the owning agent's own chat, opened on the conversation the change went to. */
 export function ownerChatHref(agent, sessionId, clientId) {
   const base = AGENTS[agent]?.chat ?? AGENTS.birdy.chat;
@@ -162,6 +173,7 @@ export function ProposalCard({ proposal, onUpdate }) {
 
   // Locked (say the Budgets permission is off): approving records the decision but changes nothing yet.
   const lock = pendingLock(proposal);
+  const detail = detailWithoutLock(proposal.detail, lock);
 
   return (
     <Card className="flex flex-col gap-2.5 px-3.5 py-3" role="group" aria-label={`Proposal: ${title}`}>
@@ -171,7 +183,7 @@ export function ProposalCard({ proposal, onUpdate }) {
         <Pill tone="warning" dot={false} className="ml-auto"><Clock aria-hidden="true" className="size-3" />Waiting for you</Pill>
       </div>
       <h4 className="text-by-body-lg font-semibold text-by-text">{title}</h4>
-      {proposal.detail && <p className="rounded-by-md bg-by-canvas px-3 py-2 text-by-body-sm text-by-text-2 whitespace-pre-line">{proposal.detail}</p>}
+      {detail && <p className="rounded-by-md bg-by-canvas px-3 py-2 text-by-body-sm text-by-text-2 whitespace-pre-line">{detail}</p>}
       {lock && <Notice tone="warning" icon={<Lock aria-hidden="true" />}>{lock}</Notice>}
       {failure && <Notice tone="danger">{proposalErrorMessage(failure.err)}</Notice>}
       <div className="flex flex-wrap items-center gap-2">
