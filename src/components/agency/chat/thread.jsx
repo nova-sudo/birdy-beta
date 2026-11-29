@@ -43,6 +43,9 @@ const bubbleMd = {
   ),
 };
 
+/** An agent's question and answer in its part, drawn with the thread's own markdown (bold, lists, tables). */
+const partText = (text) => <ReactMarkdown remarkPlugins={[remarkGfm]} components={mdComponents}>{delatex(text)}</ReactMarkdown>;
+
 /** One reply's body: its text, and any form, figure or chart it carries. */
 function ReplyBody({ message, index, onUISubmit, onSend, submittedUIs, bubble = false, contentOf }) {
   const { segments } = parseChatUI(contentOf ? contentOf(message) : message.content);
@@ -202,7 +205,7 @@ export function ChatThread({
         selected={part?.at === at ? part.step : null}
         onSelect={(step) => setPart(step ? { at, step } : null)}
       >
-        {!side && part?.at === at && openStep ? <AgentPart route={route} stepId={part.step} variant="inline" onClose={close} /> : null}
+        {!side && part?.at === at && openStep ? <AgentPart route={route} stepId={part.step} variant="inline" onClose={close} renderText={partText} /> : null}
       </RouteMap>
     </div>
   );
@@ -259,7 +262,7 @@ export function ChatThread({
           className="fixed z-30 overflow-y-auto overscroll-contain border-l border-by-line bg-by-surface p-4 font-by-body text-by-body text-by-text shadow-by-card motion-safe:animate-[by-panel_var(--by-dur-base)_var(--by-ease-out)]"
           style={dock?.style ?? { top: 0, right: 0, bottom: 0, width: DOCK_WIDTH }}
         >
-          <AgentPart route={openRoute} stepId={part.step} onClose={close} />
+          <AgentPart route={openRoute} stepId={part.step} onClose={close} renderText={partText} />
         </aside>,
         document.body,
       )}

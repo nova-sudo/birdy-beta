@@ -245,11 +245,13 @@ export function RouteMap({ route: rawRoute, selected = null, onSelect, layout = 
   );
 }
 
-function Quote({ label, children, tone }) {
+function Quote({ label, children, tone, renderText }) {
   return (
     <div className={cn("rounded-by-md px-3 py-2.5 text-by-body-sm text-by-text", tone === "danger" ? "bg-by-danger-bg" : "bg-by-sunken")}>
       <small className={cn("mb-0.5 block text-by-label font-semibold uppercase tracking-[0.06em]", tone === "danger" ? "text-by-danger" : "text-by-muted")}>{label}</small>
-      <span className="whitespace-pre-wrap">{children}</span>
+      {renderText && typeof children === "string"
+        ? <div className="min-w-0 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">{renderText(children)}</div>
+        : <span className="whitespace-pre-wrap">{children}</span>}
     </div>
   );
 }
@@ -263,8 +265,10 @@ function Quote({ label, children, tone }) {
  * @param {() => void} [props.onClose] shows a close button; Escape inside the part closes it too
  * @param {"panel"|"inline"} [props.variant] panel: its own card for a side column; inline: plain, inside the map's card
  * @param {string} [props.chatHref] overrides the link to the agent's chat
+ * @param {(text: string) => React.ReactNode} [props.renderText] draws the question and the answer (the chat passes
+ *   its markdown renderer, so bold and tables read as they do in the thread); plain text when left out
  */
-export function AgentPart({ route: rawRoute, stepId, onClose, variant = "panel", chatHref, className, ...props }) {
+export function AgentPart({ route: rawRoute, stepId, onClose, variant = "panel", chatHref, renderText, className, ...props }) {
   const route = useMemo(() => normalizeRoute(rawRoute), [rawRoute]);
   const step = findStep(route, stepId);
   if (!step) return null;
@@ -303,7 +307,7 @@ export function AgentPart({ route: rawRoute, stepId, onClose, variant = "panel",
         )}
       </header>
 
-      {step.question && <Quote label={asker ? `${asker} asked` : "You asked"}>{step.question}</Quote>}
+      {step.question && <Quote label={asker ? `${asker} asked` : "You asked"} renderText={renderText}>{step.question}</Quote>}
 
       <div>
         <h4 className="mb-1 text-by-label font-semibold uppercase tracking-[0.06em] text-by-muted">{slack ? "Slack steps" : "Tools used"}</h4>
@@ -325,7 +329,7 @@ export function AgentPart({ route: rawRoute, stepId, onClose, variant = "panel",
       </div>
 
       {reason && <Quote label={step.status === "skipped" ? "Why it was skipped" : "Why it stopped"} tone={step.status === "failed" ? "danger" : undefined}>{reason}</Quote>}
-      {answer && <Quote label={answerLabel} tone={step.status === "failed" ? "danger" : undefined}>{answer}</Quote>}
+      {answer && <Quote label={answerLabel} tone={step.status === "failed" ? "danger" : undefined} renderText={renderText}>{answer}</Quote>}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {/* A sub-agent is kept on its main agent's Context page; its work shows in that agent's chat. */}

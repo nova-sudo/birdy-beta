@@ -43,6 +43,27 @@ describe("ChatThread with route maps", () => {
     expect(box).toHaveFocus()
   })
 
+  it("draws an agent's answer in its part as markdown, bold and tables included", async () => {
+    const md = { ...ROUTE, steps: [ROUTE.steps[0], ROUTE.steps[1], { ...ROUTE.steps[2], answer: "**Aura** is down.\n\n| Client | CPL |\n| --- | --- |\n| Aura | +40% |" }] }
+    render(<ChatThread name="Sales Coach" partPlacement="side" chat={chatWith({ messages: [{ role: "user", content: "Why?" }, { role: "assistant", content: "See.", route: md }] })} />)
+    await userEvent.click(screen.getByRole("button", { name: /^Marketing Guru/ }))
+    const panel = screen.getByRole("complementary", { name: "Agent’s part" })
+    expect(within(panel).getByText("Aura", { selector: "strong" })).toBeInTheDocument()
+    expect(within(panel).getByRole("table")).toBeInTheDocument()
+    expect(panel).not.toHaveTextContent("**")
+  })
+
+  it("hides a form's answer and names an approved proposal in the thread", () => {
+    const messages = [
+      { role: "user", content: '[UI_RESPONSE] {"count":"5"}' },
+      { role: "user", content: '[APPROVED_PROPOSAL] The owner approved this change.\n<<<\n{"title": "Pause the ad set"}\n>>>' },
+      { role: "assistant", content: "Done." },
+    ]
+    render(<ChatThread name="Birdy" chat={chatWith({ messages })} />)
+    expect(screen.queryByText(/UI_RESPONSE|APPROVED_PROPOSAL/)).not.toBeInTheDocument()
+    expect(screen.getByText("Approved: Pause the ad set")).toBeInTheDocument()
+  })
+
   it("opens the part in a side panel on the full chat page", async () => {
     render(<ChatThread name="Sales Coach" partPlacement="side" chat={chatWith({ messages: [{ role: "user", content: "Why?" }, { role: "assistant", content: "The leads changed.", route: ROUTE }] })} />)
     await userEvent.click(screen.getByRole("button", { name: /^Birdy/ }))
