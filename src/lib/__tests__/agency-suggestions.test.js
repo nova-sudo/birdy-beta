@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { forClient, shapeSummary, suggestionsHeading } from "../agency-suggestions"
+import { actionLabel, forClient, shapeSummary, stakeOf, suggestionsHeading } from "../agency-suggestions"
 
 const SUMMARY = {
   suggestions: [
@@ -22,6 +22,17 @@ describe("shapeSummary", () => {
     const { suggestions } = shapeSummary(SUMMARY)
     expect(suggestions.map((s) => [s.id, s.tone])).toEqual([["2", "danger"], ["1", "warning"], ["3", "warning"], ["4", "accent"]])
     expect(suggestions[0]).toMatchObject({ why: "CPL 2.1x its limit", agentId: "ag1", client: "Aura" })
+  })
+
+  it("puts the most spend at stake first, whatever the percent in its title", () => {
+    const { suggestions } = shapeSummary({ suggestions: [
+      { id: "a", severity: "HIGH", title: "CPL +153%", stats: [{ label: "CPL now", value: "£9.00" }, { label: "Spent now", value: "£1,240" }] },
+      { id: "b", severity: "HIGH", title: "CPL +49%", stats: [{ label: "Spent (7d)", value: "£80" }] },
+      { id: "c", severity: "CRITICAL", title: "No stake named" },
+      { id: "d", severity: "LOW", title: "Turn back on “Old ad”", rule_kind: "revive_winner", stats: [{ label: "Spent", value: "$3,000" }] },
+    ] })
+    expect(suggestions.map((s) => s.id)).toEqual(["d", "a", "b", "c"])
+    expect(suggestions[0]).toMatchObject({ stake: 3000, action: "Turn it back on" })
   })
 
   it("keeps what was done and what was dismissed in the history, and says which", () => {
@@ -51,5 +62,21 @@ describe("suggestionsHeading", () => {
     expect(suggestionsHeading(1, "Aura")).toBe("1 suggestion for Aura")
     expect(suggestionsHeading(0)).toBe("All looking good")
     expect(suggestionsHeading(0, "Aura")).toBe("No suggestions for Aura")
+  })
+})
+
+describe("suggestion actions", () => {
+  it("names what the button does", () => {
+    expect(actionLabel({ ruleKind: "pause_over_target", title: "Ad over target" })).toBe("Pause the ads")
+    expect(actionLabel({ title: "Pause underperforming ad — Spring" })).toBe("Pause the ad")
+    expect(actionLabel({ title: "CT-12 won — run it in more accounts" })).toBe("Run it in more accounts")
+    expect(actionLabel({ title: "Raise the budget" })).toBe("Do it for me")
+    expect(actionLabel({ ruleKind: "flag_no_spend", title: "“X” spent £0", hasAction: false })).toBe("Got it")
+  })
+
+  it("reads the spend at stake from the stats", () => {
+    expect(stakeOf([{ label: "Spent (7d)", value: "£1,204" }, { label: "Prior 14d spend", value: "£2,000" }])).toBe(2000)
+    expect(stakeOf([{ label: "CPL", value: "£9" }])).toBeNull()
+    expect(stakeOf(undefined)).toBeNull()
   })
 })

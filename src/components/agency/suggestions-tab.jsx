@@ -28,8 +28,8 @@ const MODE = {
 const ICON_TONE = { danger: "bg-by-danger-bg text-by-danger", warning: "bg-by-warning-bg text-by-warning", accent: "bg-by-accent-soft text-by-accent" };
 
 /**
- * A section's Suggestions tab: what it suggests doing, most impact first,
- * each with "Do it for me" and Dismiss, and the history of what was done or dismissed.
+ * A section's Suggestions tab: what it suggests doing, most spend at stake first,
+ * each with its action ("Pause the ads", or "Do it for me" when it names none) and Dismiss, and the history of what was done or dismissed.
  * Birdy lists every suggestion; Marketing Guru and Sales Coach list their own.
  * With `?client=<id>` only that client's suggestions and history show.
  *
@@ -77,7 +77,7 @@ export function SuggestionsTab({ section: which }) {
                   <h2 id="sugg-heading" className="font-by-display text-by-heading font-semibold text-balance">
                     {data.loading ? "Suggestions" : !ops && !section.ownsHistory && suggestions.length === 0 ? "No suggestions yet" : suggestionsHeading(suggestions.length, client?.name, ops ? null : OPS.name)}
                   </h2>
-                  {suggestions.length > 1 && <span className="ml-auto shrink-0 text-by-body-sm text-by-muted">Sorted by impact</span>}
+                  {suggestions.length > 1 && <span className="ml-auto shrink-0 text-by-body-sm text-by-muted">Most spend at stake first</span>}
                 </div>
 
                 {data.error ? (
@@ -106,7 +106,7 @@ export function SuggestionsTab({ section: which }) {
                             {s.why && <p className="mt-0.5 text-by-body-sm text-by-text-2 text-pretty">{s.why}</p>}
                           </div>
                           <div className="flex shrink-0 gap-2">
-                            <Button kind="primary" loading={data.busy === s.id} disabled={data.busy != null} onClick={() => data.apply(s)} aria-label={`Do it for me: ${s.title}`}><Zap aria-hidden="true" />Do it for me</Button>
+                            <Button kind="primary" loading={data.busy === s.id} disabled={data.busy != null} onClick={() => data.apply(s)} aria-label={`${s.action ?? "Do it for me"}: ${s.title}`}><Zap aria-hidden="true" />{s.action ?? "Do it for me"}</Button>
                             <Button disabled={data.busy != null} onClick={() => data.dismiss(s)} aria-label={`Dismiss: ${s.title}`}>Dismiss</Button>
                           </div>
                         </Card>

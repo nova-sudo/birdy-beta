@@ -60,6 +60,12 @@ describe("Birdy's Suggestions tab", () => {
     expect(screen.getByRole("button", { name: "Do it for me: Refresh the creative" })).toBeDisabled()
   })
 
+  it("names the action on the button when the suggestion says what it does", () => {
+    sugg.state = state({ suggestions: [{ ...S("x", "Turn back on “Spring”", "Aura"), action: "Turn it back on" }] })
+    render(<SuggestionsTab />)
+    expect(screen.getByRole("button", { name: "Turn it back on: Turn back on “Spring”" })).toHaveTextContent("Turn it back on")
+  })
+
   it("shows what was done, and by whom", () => {
     render(<SuggestionsTab />)
     const history = within(screen.getByRole("complementary", { name: "History" })).getAllByRole("listitem")

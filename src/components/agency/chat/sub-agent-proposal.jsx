@@ -19,7 +19,8 @@ const CONTEXT_PATH = { media_buyer: "/media-buyer/context", sales_coach: "/sales
 /**
  * A main agent proposing a sub-agent (option B3): one question at a time, with its own pick already
  * chosen. Name, what it does, tools (only the ones it offered), clients, schedule, then confirm.
- * Nothing is saved until "Create": the owner's changes go in one PATCH, then the approval.
+ * The proposal is already kept, pending, and listed on Context; the owner's changes go in one PATCH
+ * on "Create", then the approval. Until then it never runs.
  *
  * @param {object} props.proposal a chat proposal of kind "sub_agent": payload {sub_agent, approval}
  * @param {(patch: object) => void} [props.onUpdate] keeps the outcome on the reply
@@ -174,7 +175,7 @@ function Walkthrough({ proposal, record, onUpdate, compact }) {
           <Button kind="primary" loading={busy === "create"} disabled={busy != null} onClick={create}><Plus aria-hidden="true" />Create {draft.name.trim() || record.name}</Button>
         )}
         {step > 0 && <Button kind="ghost" size={step < STEPS.length - 1 ? "sm" : "md"} disabled={busy != null} onClick={() => go(step - 1)}>Back</Button>}
-        <span className="ml-auto text-by-caption text-by-muted">{step < STEPS.length - 1 ? "Nothing is saved until the last step" : <><Check aria-hidden="true" className="mr-1 inline size-3 align-[-1px]" />Runs only after you create it</>}</span>
+        <span className="ml-auto text-by-caption text-by-muted">{step < STEPS.length - 1 ? "Pending in Context until you create it" : <><Check aria-hidden="true" className="mr-1 inline size-3 align-[-1px]" />Runs only after you create it</>}</span>
       </div>
     </Card>
   );
