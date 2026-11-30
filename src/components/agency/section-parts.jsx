@@ -155,7 +155,7 @@ export function AskDock({ section, chat, placeholder, title, floating = true, ch
   const bar = <AskBar className={floating ? "pointer-events-auto mx-auto w-full max-w-[820px]" : "mx-auto w-full max-w-[820px]"} placeholder={placeholder} busy={chat.loading} onSubmit={ask} />;
   return (
     <div className="flex min-h-0 flex-1">
-      <div className="relative flex min-w-0 flex-1 flex-col">
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-x-clip">
         {typeof children === "function" ? children(ask) : children}
         <div className={floating ? "pointer-events-none absolute inset-x-0 bottom-0 px-7 pb-5" : "shrink-0 px-7 pb-5"}>{bar}</div>
       </div>

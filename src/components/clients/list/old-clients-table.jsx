@@ -332,7 +332,7 @@ export function OldClientsTable({ frame } = {}) {
 
         <Stagger className="flex min-h-0 flex-1 flex-col">
           {/* Status tabs left, table controls right. */}
-          <StaggerItem className="mb-[14px] flex shrink-0 flex-col gap-3 md:flex-row md:items-center">
+          <StaggerItem className="mb-[14px] flex shrink-0 flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
             <PageTabs
               label="Filter clients by status"
               panelId={CLIENTS_PANEL_ID}
@@ -341,7 +341,7 @@ export function OldClientsTable({ frame } = {}) {
               onChange={setStatusFilter}
             />
 
-            <div className="flex items-center gap-2.5 md:ml-auto">
+            <div className="flex flex-wrap items-center gap-2.5 md:ml-auto">
               <div className="relative">
                 <Search
                   className="pointer-events-none absolute top-1/2 left-[13px] size-[15px] -translate-y-1/2 text-pd-faint"

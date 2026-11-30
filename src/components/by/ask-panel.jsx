@@ -31,7 +31,7 @@ export function AskPanel({ title, onClose, actions, follow, footer, className, c
       role="complementary"
       aria-label={`${title} conversation`}
       className={cn(
-        "flex w-[min(420px,42vw)] shrink-0 flex-col border-l border-by-line bg-by-surface font-by-body text-by-body text-by-text",
+        "relative z-10 flex w-[min(420px,42vw)] shrink-0 flex-col border-l border-by-line bg-by-surface font-by-body text-by-body text-by-text",
         "motion-safe:animate-[by-panel_var(--by-dur-base)_var(--by-ease-out)]",
         className,
       )}
