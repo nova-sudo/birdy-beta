@@ -1153,6 +1153,18 @@ const LEADS_BACKGROUND_CONCURRENCY = 6
 // internal otherwise. The Sales Hub renders the picker itself, in its own
 // header row, and so owns the value; /clients/[id] is already scoped to one
 // client and never moves it, so it passes nothing and this keeps its own.
+/** The backend's count of leads with a call in the range, from the call-center response, or null (QA round 5, B6). */
+export function calledLeadsTotalOf(data) {
+  const n = data?.called_leads_total ?? data?.meta?.called_leads_total
+  return Number.isFinite(n) ? n : null
+}
+
+/** The line over the Calls table: "1,234 called leads in this range · the latest 30 calls below". */
+export function calledLeadsLine(total, shown) {
+  const leads = `${total.toLocaleString("en-GB")} called ${total === 1 ? "lead" : "leads"} in this range`
+  return shown > 0 ? `${leads} · the latest ${shown.toLocaleString("en-GB")} ${shown === 1 ? "call" : "calls"} below` : leads
+}
+
 /**
  * The clients the agency's call figures leave out, folded under the table in a muted group with the
  * reason for each, so a client set to "no call centre" or paused is accounted for rather than missing.
@@ -1252,6 +1264,9 @@ export function CallCentreContent({
   // Calls tab (most recent calls, flattened from the leads endpoint).
   const [calls, setCalls] = useState([])
   const [callsLoading, setCallsLoading] = useState(false)
+  // How many leads had a call in the range, from the backend (`called_leads_total`, QA round 5, B6/F3). The table
+  // lists the latest calls, a page or two, so without it the tab read as if that was all there was. Null when not sent.
+  const [calledLeadsTotal, setCalledLeadsTotal] = useState(null)
   const [recentCallsLimit, setRecentCallsLimit] = useState(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEYS.SALES_HUB_CALLS_LIMIT)
@@ -1549,10 +1564,12 @@ export function CallCentreContent({
           (a, b) => new Date(b.call_time || 0) - new Date(a.call_time || 0),
         )
         setCalls(sorted.slice(0, recentCallsLimit))
+        setCalledLeadsTotal(calledLeadsTotalOf(data))
       } catch (err) {
         if (cancelled) return
         console.error("Error loading recent calls:", err)
         setCalls([])
+        setCalledLeadsTotal(null)
       } finally {
         if (!cancelled) {
           setCallsLoading(false)
@@ -1882,6 +1899,11 @@ export function CallCentreContent({
               />
             )}
 
+            {activeTab === "calls" && callsLoadedFor === callsKey && !callsLoading && calledLeadsTotal != null && (
+              <p className="mb-2 shrink-0 text-[12px] text-pd-muted" data-testid="called-leads">
+                {calledLeadsLine(calledLeadsTotal, filteredCalls.length)}
+              </p>
+            )}
             {activeTab === "calls" && (
               // Most recent calls across leads; the count is user-configurable.
               <StyledTable

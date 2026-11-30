@@ -27,6 +27,8 @@ import { MAX_LEADS_TO_FETCH } from "@/constants/sales-hub-constants";
 import { isChangeActivity } from "@/lib/activity";
 import { previousValues, previousWindow } from "@/lib/birds-eye";
 import { portfolioHasCallCentre } from "@/lib/call-centre-availability";
+import { backendLeads, leadsLabel, leadsSourceNote, withLeadSource } from "@/lib/lead-source";
+import { backendCallCounts } from "@/lib/saleshub-totals";
 
 // ─── Where the figures come from ───────────────────────────────────────────
 //
@@ -76,6 +78,7 @@ export function usePortfolioData({
   // first while everything fetched here quietly moves on without them.
   const {
     clientGroups: allGroups,
+    meta,
     loading: groupsLoading,
     error: groupsError,
     datePreset,
@@ -117,6 +120,7 @@ export function usePortfolioData({
   const currencySymbol = (accountCurrency && getSymbolFromCurrency(accountCurrency)) || defaultSymbol;
 
   const [previousGroups, setPreviousGroups] = useState(null);
+  const [previousMeta, setPreviousMeta] = useState(null);
   // One row per day: { date, leads, closes }. Counted in Mongo, so this is the
   // whole range rather than the newest 5,000 rows.
   const [leadDaysState, setLeadDays] = useState([]);
@@ -147,6 +151,7 @@ export function usePortfolioData({
     const comparison = PREVIOUS_PERIOD[preset];
     if (!comparison) {
       setPreviousGroups(null);
+      setPreviousMeta(null);
       return;
     }
 
@@ -157,10 +162,16 @@ export function usePortfolioData({
         if (!res.ok) throw new Error(`client-groups ${comparison.preset} → ${res.status}`);
         const data = await res.json();
         const groups = data.client_groups ?? [];
-        if (!cancelled) setPreviousGroups(clientId ? groups.filter((g) => g.id === clientId) : groups);
+        if (!cancelled) {
+          setPreviousGroups(clientId ? groups.filter((g) => g.id === clientId) : groups);
+          setPreviousMeta(data.meta ?? null);
+        }
       } catch {
         // No comparison is a fine outcome — the pills just don't render.
-        if (!cancelled) setPreviousGroups(null);
+        if (!cancelled) {
+          setPreviousGroups(null);
+          setPreviousMeta(null);
+        }
       }
     })();
 
@@ -490,6 +501,31 @@ export function usePortfolioData({
     };
   }, [rail, clientId, clientName]);
 
+  // The backend's agency-wide figures (QA round 5, F1/F3). They describe the whole agency, so one client's view
+  // keeps its own sums and labels.
+  const agencyLeads = useMemo(() => (clientId ? null : backendLeads(meta)), [clientId, meta]);
+  const callCounts = useMemo(() => (clientId ? null : backendCallCounts(meta)), [clientId, meta]);
+  const kpis = useMemo(
+    () => withLeadSource(buildKpis(current, previous, formatMoney), agencyLeads, clientId ? null : backendLeads(previousMeta)),
+    [current, previous, formatMoney, agencyLeads, clientId, previousMeta]
+  );
+  const labelledChartMetrics = useMemo(
+    () =>
+      agencyLeads
+        ? {
+            ...chartMetrics,
+            leads: {
+              ...chartMetrics.leads,
+              title: leadsLabel(agencyLeads.source),
+              subtitle: leadsSourceNote(agencyLeads.source),
+              // The headline over the chart is the tile's figure.
+              ...(agencyLeads.total != null ? { total: Math.round(agencyLeads.total).toLocaleString() } : {}),
+            },
+          }
+        : chartMetrics,
+    [chartMetrics, agencyLeads]
+  );
+
   return {
     clientCount: current.clientCount,
     dateRangeLabel,
@@ -503,11 +539,14 @@ export function usePortfolioData({
     groups: clientGroups ?? [],
     previousGroups,
 
-    kpis: buildKpis(current, previous, formatMoney),
+    kpis,
     callInsights: buildCallInsights(current),
     funnel: buildFunnel(current, previous),
     leaderboards: buildLeaderboards(current, formatMoney),
-    chartMetrics,
+    chartMetrics: labelledChartMetrics,
+    // Where the lead total comes from, and the backend's client counts for the call figures; null when not sent.
+    leadsSource: agencyLeads?.source ?? null,
+    callCounts,
 
     ...scopedRail,
     // The client the figures are narrowed to, once its group has loaded.

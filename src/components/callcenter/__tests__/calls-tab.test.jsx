@@ -13,7 +13,7 @@ vi.mock("@/lib/usePageViews", () => ({ usePageViews: () => ({ views: [], save: v
 vi.mock("@/lib/view-catalogues", () => ({ useRememberViewCatalogue: () => {} }))
 vi.mock("@/components/views/ColumnsMenu", () => ({ default: () => null }))
 
-import { CallCentreContent } from "../CallCentreContent"
+import { CallCentreContent, calledLeadsLine, calledLeadsTotalOf } from "../CallCentreContent"
 
 const GROUPS = [{ id: "a", name: "Aura", client_status: "Active", call_log_provider: "hotprospector", hotprospector: { daily_calls: [] } }]
 const LEAD = {
@@ -49,5 +49,33 @@ describe("Sales Coach Dashboard, Calls tab", () => {
     await userEvent.click(screen.getByRole("tab", { name: /Calls/ }))
     expect(screen.queryByText(/No data available/i)).toBeNull()
     release?.()
+  })
+})
+
+// QA round 5, B6/F3: the tab showed two pages of 15 rows beside 3,685 calls, with nothing saying how many leads
+// were called. The backend now sends `called_leads_total`, and the tab says "N called leads".
+describe("Sales Coach Dashboard, Calls tab, called leads", () => {
+  it("says how many leads were called in the range when the backend sends the total", async () => {
+    apiRequest.mockImplementation(async (url) => ({
+      ok: true,
+      json: async () => (url.startsWith("/api/hotprospector/call-center") ? { data: [LEAD], meta: { total: 1 }, called_leads_total: 1234 } : { data: [] }),
+    }))
+    render(<CallCentreContent clientGroups={GROUPS} groupsLoading={false} datePreset="last_7d" showStatCards={false} />)
+    await userEvent.click(screen.getByRole("tab", { name: /Calls/ }))
+    expect(await screen.findByTestId("called-leads")).toHaveTextContent("1,234 called leads in this range · the latest 1 call below")
+  })
+
+  it("says nothing extra when the backend sends no total", async () => {
+    render(<CallCentreContent clientGroups={GROUPS} groupsLoading={false} datePreset="last_7d" showStatCards={false} />)
+    await userEvent.click(screen.getByRole("tab", { name: /Calls/ }))
+    await screen.findByText(/Ann Lee|Linosh/)
+    expect(screen.queryByTestId("called-leads")).toBeNull()
+  })
+
+  it("reads the total at the top level or in meta, and words one lead", () => {
+    expect(calledLeadsTotalOf({ called_leads_total: 5 })).toBe(5)
+    expect(calledLeadsTotalOf({ meta: { called_leads_total: 7 } })).toBe(7)
+    expect(calledLeadsTotalOf({ meta: { total: 7 } })).toBeNull()
+    expect(calledLeadsLine(1, 0)).toBe("1 called lead in this range")
   })
 })
