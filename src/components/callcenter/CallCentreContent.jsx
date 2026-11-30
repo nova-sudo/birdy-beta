@@ -1515,6 +1515,11 @@ export function CallCentreContent({
 
   // ── Fetch calls (Calls tab): pull enough leads' call logs, flatten, sort by
   //    recency, and keep only the user-configured number of most recent calls.
+  // What the Calls table last finished loading. Until it matches what is asked for, the table shows
+  // its skeleton: the first paint after switching tabs used to say "No data available" before the
+  // fetch had even started.
+  const callsKey = `${datePreset}|${selectedLocationId ?? "all"}|${recentCallsLimit}`
+  const [callsLoadedFor, setCallsLoadedFor] = useState(null)
   useEffect(() => {
     if (activeTab !== "calls") return
     let cancelled = false
@@ -1528,6 +1533,9 @@ export function CallCentreContent({
             Math.min(MAX_LEADS_TO_FETCH, Math.max(recentCallsLimit * CALLS_FETCH_MULTIPLIER, MIN_CALLS_TO_FETCH)),
           ),
         })
+        // Only leads with a call in the window. Without it the first page of the window's 30,000 leads
+        // were almost all never dialled, so the tab said "No data available" beside 3,684 calls (QA round 4, F4).
+        qs.set("has_calls", "true")
         if (selectedLocationId) qs.set("location_id", selectedLocationId)
         if (start_date) qs.set("start_date", start_date)
         if (end_date) qs.set("end_date", end_date)
@@ -1544,14 +1552,17 @@ export function CallCentreContent({
         console.error("Error loading recent calls:", err)
         setCalls([])
       } finally {
-        if (!cancelled) setCallsLoading(false)
+        if (!cancelled) {
+          setCallsLoading(false)
+          setCallsLoadedFor(callsKey)
+        }
       }
     }
     run()
     return () => {
       cancelled = true
     }
-  }, [activeTab, datePreset, selectedLocationId, recentCallsLimit])
+  }, [activeTab, datePreset, selectedLocationId, recentCallsLimit, callsKey])
 
   // Apply the Calls-tab filter dropdown (direction / duration) client-side.
   const filteredCalls = useMemo(() => {
@@ -1877,7 +1888,7 @@ export function CallCentreContent({
                 data={filteredCalls}
                 columnVisibility={colVis.calls}
                 searchQuery={searchQuery}
-                isLoading={callsLoading}
+                isLoading={callsLoading || callsLoadedFor !== callsKey}
               />
             )}
           </PageTabPanel>
