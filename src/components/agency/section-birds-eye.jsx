@@ -9,7 +9,7 @@ import { FunnelChart } from "@/components/agency/funnel-chart";
 import { usePortfolioData } from "@/app/dashboard/usePortfolioData";
 import { MarketingContent } from "@/components/campaigns/MarketingContent";
 import { CallCentreOverview } from "@/components/saleshub/CallCentreOverview";
-import { backendNotCounted } from "@/lib/saleshub-totals";
+import { backendCallCounts, backendNotCounted } from "@/lib/saleshub-totals";
 import { resolveSection } from "@/components/agency/sections";
 import { sectionTabHref, useSectionTabs } from "@/components/agency/tabs";
 import { SectionMore } from "@/components/agency/section-more";
@@ -113,6 +113,7 @@ export function SectionBirdsEye({ section: which }) {
                     onRetry={refresh}
                     onAsk={ask}
                     notCounted={backendNotCounted(meta)}
+                    callCounts={backendCallCounts(meta)}
                   />
                 ) : (
                   <MarketingContent

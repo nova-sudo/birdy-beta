@@ -1205,6 +1205,8 @@ export function CallCentreContent({
   fill = false,
   // The backend's `not_counted` for the range (saleshub-totals backendNotCounted), when it sends one.
   notCounted = null,
+  // The backend's client counts for the range (saleshub-totals backendCallCounts), when it sends them (QA round 5, F1).
+  callCounts = null,
 }) {
   const [activeTab, setActiveTab] = useState(showGroupFilter ? "overview" : "leads")
   const [searchQuery, setSearchQuery] = useState("")
@@ -1810,7 +1812,7 @@ export function CallCentreContent({
           <PageTabPanel id={TABLE_PANEL_ID} label="Sales Hub table" className={fill ? "mt-4 flex min-h-0 flex-1 flex-col" : "mt-4"}>
             {activeTab === "overview" && showGroupFilter && selectedClientGroup === "all" && !groupsLoading && (
               // Says what the rows count, in the words Bird's Eye uses for the same clients.
-              <p className="mb-2 shrink-0 text-[12px] text-pd-muted">{overviewCountLine(filteredOverview.length, agencyIds.size)}</p>
+              <p className="mb-2 shrink-0 text-[12px] text-pd-muted">{overviewCountLine(filteredOverview.length, agencyIds.size, callCounts)}</p>
             )}
             {activeTab === "overview" && showGroupFilter && (
               // One row per client, windowed KPIs — click to drill into Leads.

@@ -111,3 +111,14 @@ describe("Sales Coach's Dashboard tab, not-counted clients", () => {
     expect(seen.calls.notCounted).toBe(list)
   })
 })
+
+describe("Sales Coach's Dashboard tab, the backend's client counts (QA round 5, F1)", () => {
+  it("hands the table the backend's counts, or null when it sent none", () => {
+    route.path = "/sales-coach/table"
+    render(<SectionDashboard section="coach" />)
+    expect(seen.calls.callCounts).toBeNull()
+    meta.value = { clients_with_call_centre: 20, clients_with_calls: 19, clients_no_call_centre: 13, not_counted: [] }
+    render(<SectionDashboard section="coach" />)
+    expect(seen.calls.callCounts).toEqual({ withCallCentre: 20, withCalls: 19, noCallCentre: 13 })
+  })
+})

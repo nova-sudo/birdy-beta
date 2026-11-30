@@ -9,7 +9,7 @@ import { sectionTabHref, useSectionTabs } from "@/components/agency/tabs";
 import { SectionMore } from "@/components/agency/section-more";
 import { pdFontClass } from "@/lib/pd-fonts";
 import { useClientGroupsWithSeries } from "@/lib/useClientGroupsWithSeries";
-import { backendNotCounted } from "@/lib/saleshub-totals";
+import { backendCallCounts, backendNotCounted } from "@/lib/saleshub-totals";
 import { AskDock, PAGE, RangeMenu, scopedSubtitle, useAddressRange, useRangeGroups, useSectionChat } from "./section-parts";
 
 /**
@@ -72,6 +72,7 @@ export function SectionDashboard({ section: which }) {
               onSelectClientGroup={pickClient}
               onCallCentreChanged={refresh}
               notCounted={backendNotCounted(meta)}
+              callCounts={backendCallCounts(meta)}
               fill
             />
           ) : (

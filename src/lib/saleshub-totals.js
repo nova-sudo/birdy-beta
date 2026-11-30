@@ -36,12 +36,46 @@ import { presetToDateRange } from "./date-utils";
  */
 export const agencyCallGroups = (clientGroups) => activeGroups(clientGroups ?? []).filter(groupHasCallCentre);
 
+const int = (v) => (Number.isFinite(v) ? Math.round(v) : typeof v === "string" && v.trim() !== "" && Number.isFinite(+v) ? Math.round(+v) : null);
+
+/**
+ * The backend's client counts for the agency's call figures (QA round 5, B1/F1), from the same function
+ * as `get_call_center_stats` for the same window, so chat, MCP, Bird's Eye and the Dashboard say one
+ * number. Read from the response's meta, or under `call_totals` / `calls`. Null when it sent none, and
+ * the screens then fall back to counting the groups they hold.
+ * @param {object} [meta] the client-groups (or call-stats) response's meta
+ * @returns {{withCallCentre: number, withCalls: number|null, noCallCentre: number|null} | null}
+ */
+export function backendCallCounts(meta) {
+  if (!meta || typeof meta !== "object") return null;
+  // Called on every render: the same response gives the same object back, so the page's memos hold.
+  if (COUNTS.has(meta)) return COUNTS.get(meta);
+  const counts = readCallCounts(meta);
+  COUNTS.set(meta, counts);
+  return counts;
+}
+const COUNTS = new WeakMap();
+
+function readCallCounts(meta) {
+  for (const src of [meta, meta?.call_totals, meta?.calls]) {
+    const withCallCentre = int(src?.clients_with_call_centre);
+    if (withCallCentre == null) continue;
+    return { withCallCentre, withCalls: int(src.clients_with_calls), noCallCentre: int(src.clients_no_call_centre) };
+  }
+  return null;
+}
+
 /**
  * The line over the Sales Coach Dashboard's client rows: what they count.
  * @param {number} shown rows with calls in the range
  * @param {number} total active clients with a call centre
+ * @param {ReturnType<typeof backendCallCounts>} [counts] the backend's counts; when sent, they win
  */
-export function overviewCountLine(shown, total) {
+export function overviewCountLine(shown, total, counts = null) {
+  if (counts) {
+    total = counts.withCallCentre;
+    if (counts.withCalls != null) shown = counts.withCalls;
+  }
   const set = `${total} active ${total === 1 ? "client" : "clients"} with a call centre`;
   return shown === total ? `${set}, all with calls in this range` : `${shown} of ${set} made calls in this range`;
 }
@@ -50,12 +84,22 @@ export function overviewCountLine(shown, total) {
  * The backend's list of clients left out of the agency's call totals, wherever a response put it
  * (`not_counted`, or under `call_totals` / `calls`). Null when it sent none.
  * @param {object} [meta] the client-groups response's meta
- * @returns {{client: string, calls: number, reason: string, client_group_id?: string}[] | null}
+ * @returns {{client: string, calls: number, reason: string, client_group_id?: string}[] | null} (`name` copied to `client`)
  */
 export function backendNotCounted(meta) {
   const list = meta?.not_counted ?? meta?.call_totals?.not_counted ?? meta?.calls?.not_counted;
-  return Array.isArray(list) ? list : null;
+  if (!Array.isArray(list)) return null;
+  // Round 5 names the client `name`; earlier responses said `client`. Either reads as `client` here. The same
+  // response gives the same array back, so a page calling this on every render doesn't rerun its memos.
+  if (!list.some((r) => r && r.client == null && r.name != null)) return list;
+  let named = NAMED.get(list);
+  if (!named) {
+    named = list.map((r) => (r && r.client == null && r.name != null ? { ...r, client: r.name } : r));
+    NAMED.set(list, named);
+  }
+  return named;
 }
+const NAMED = new WeakMap();
 
 const sentenceCase = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
@@ -111,18 +155,22 @@ export function notCountedCallClients(clientGroups, datePreset, notCounted = nul
  * Bird's Eye's not-counted line, or null when nothing is left out: the clients that logged calls
  * the totals leave out, by name, then how many active clients have no call centre.
  * "Not counted: Beaulea Clinic 1 call (paused), The Bodi Genie 1 call (paused); 13 active clients have no call centre linked."
+ * @param {ReturnType<typeof notCountedCallClients>} rows
+ * @param {ReturnType<typeof backendCallCounts>} [counts] the backend's counts, whose `noCallCentre` is used when sent
  */
-export function notCountedLine(rows) {
+export function notCountedLine(rows, counts = null) {
   const list = rows ?? [];
-  if (!list.length) return null;
+  // The backend's count of active clients with no call centre wins over the rows counted here (QA round 5, F1).
+  const noCallCentre = counts?.noCallCentre ?? null;
+  if (!list.length && !(noCallCentre > 0)) return null;
   const dialled = list.filter((r) => r.calls > 0);
-  const quiet = list.filter((r) => !(r.calls > 0) && !r.linked);
+  const quietCount = noCallCentre ?? list.filter((r) => !(r.calls > 0) && !r.linked).length;
   const parts = [];
   if (dialled.length) {
     parts.push(dialled.map((r) => `${r.name} ${r.calls.toLocaleString("en-GB")} ${r.calls === 1 ? "call" : "calls"} (${r.reason.toLowerCase()})`).join(", "));
   }
-  if (quiet.length) {
-    parts.push(`${quiet.length} active ${quiet.length === 1 ? "client has" : "clients have"} no call centre linked`);
+  if (quietCount > 0) {
+    parts.push(`${quietCount} active ${quietCount === 1 ? "client has" : "clients have"} no call centre linked`);
   }
   return parts.length ? `Not counted: ${parts.join("; ")}.` : null;
 }
@@ -236,4 +284,16 @@ const FORMAT = { talk: formatTalk };
  */
 export function formatTotal(key, value) {
   return (FORMAT[key] ?? formatCount)(value);
+}
+
+/**
+ * The note beside Agency Ops' call insights: which clients the figures cover, in the backend's counts
+ * (QA round 5, F1). "Across 20 active clients with a call centre, 19 with calls"; without counts, the old note.
+ * @param {ReturnType<typeof backendCallCounts>} counts
+ */
+export function callCentreScopeNote(counts) {
+  if (!counts) return "Across all client call centres";
+  const all = counts.withCallCentre;
+  const set = `Across ${all.toLocaleString("en-GB")} active ${all === 1 ? "client" : "clients"} with a call centre`;
+  return counts.withCalls == null || counts.withCalls === all ? set : `${set}, ${counts.withCalls.toLocaleString("en-GB")} with calls`;
 }

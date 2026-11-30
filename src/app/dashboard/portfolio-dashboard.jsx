@@ -37,6 +37,7 @@ import {
 } from "@/components/callcenter/CallCentreUnavailable";
 import { Stagger, StaggerItem } from "@/components/motion";
 import { pdFontClass } from "@/lib/pd-fonts";
+import { callCentreScopeNote } from "@/lib/saleshub-totals";
 import { revalidateAgentWork } from "@/lib/agents-api";
 import {
   applySuggestionRequest,
@@ -119,6 +120,7 @@ export function PortfolioDashboard({ clientId = null, onClientName, showRail = t
     hasComparison,
     hasCallCentre,
     clientName,
+    callCounts,
   } = usePortfolioData({ preset, granularity, chartMetric, clientId });
 
   useEffect(() => {
@@ -413,7 +415,7 @@ export function PortfolioDashboard({ clientId = null, onClientName, showRail = t
             <PdCard
               title="Call insights"
               action={
-                <span className="text-[12px] text-pd-faint">Across all client call centres</span>
+                <span className="text-[12px] text-pd-faint">{callCentreScopeNote(callCounts)}</span>
               }
             >
               {!hasCallCentre && (

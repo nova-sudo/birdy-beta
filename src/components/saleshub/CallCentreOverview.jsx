@@ -57,6 +57,8 @@ export function CallCentreOverview({
   onAsk,
   // The backend's `not_counted` for the range, when it sends one (saleshub-totals backendNotCounted).
   notCounted = null,
+  // The backend's client counts for the range (saleshub-totals backendCallCounts), when it sends them (QA round 5, F1).
+  callCounts = null,
 }) {
   // Keyed by figure (presentation key), not by series: the tab is what the
   // reader clicked, and presentation.js says which curve that opens.
@@ -77,14 +79,16 @@ export function CallCentreOverview({
     [clientGroups, selectedClientGroup, datePreset]
   )
   // Across the agency, the headline also says who the figures leave out (QA round 4, F3).
+  const agency = !selectedClientGroup || selectedClientGroup === "all"
+  const counts = agency ? callCounts : null
   const leftOut = useMemo(
-    () => (selectedClientGroup && selectedClientGroup !== "all" ? null : notCountedLine(notCountedCallClients(clientGroups, datePreset, notCounted))),
-    [clientGroups, datePreset, notCounted, selectedClientGroup]
+    () => (agency ? notCountedLine(notCountedCallClients(clientGroups, datePreset, notCounted), counts) : null),
+    [agency, clientGroups, datePreset, notCounted, counts]
   )
-  const insight = useMemo(() => buildSalesInsight(totals, { notCounted: leftOut }), [totals, leftOut])
+  const insight = useMemo(() => buildSalesInsight(totals, { notCounted: leftOut, counts }), [totals, leftOut, counts])
   const findings = useMemo(
-    () => buildSalesFindings(clientGroups, selectedClientGroup, datePreset),
-    [clientGroups, selectedClientGroup, datePreset]
+    () => buildSalesFindings(clientGroups, selectedClientGroup, datePreset, { counts }),
+    [clientGroups, selectedClientGroup, datePreset, counts]
   )
 
   const { chartMetrics, loading: seriesLoading } = useSalesHubSeries({

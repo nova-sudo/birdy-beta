@@ -26,10 +26,12 @@ const pct = (n) => `${Math.round(n * 100)}%`;
  * Build the card's copy for the period.
  *
  * @param {{calls, called, inbound, outbound, clients}} totals summed call stats
- * @param {{notCounted?: string|null}} [opts] the not-counted line (saleshub-totals notCountedLine), added at the end
+ * @param {{notCounted?: string|null, counts?: object|null}} [opts] the not-counted line (saleshub-totals notCountedLine),
+ *   added at the end; and the backend's client counts (saleshub-totals backendCallCounts), which the "across N clients"
+ *   clause copies instead of counting the groups here (QA round 5, F1)
  * @returns {{text: string, strong: boolean}[]}
  */
-export function buildSalesInsight(totals, { notCounted = null } = {}) {
+export function buildSalesInsight(totals, { notCounted = null, counts = null } = {}) {
   const t = totals ?? {};
 
   if (!t.calls) {
@@ -49,7 +51,16 @@ export function buildSalesInsight(totals, { notCounted = null } = {}) {
 
   // Only worth saying across a portfolio — scoped to one client it would read
   // as "across 1 client", which tells the reader nothing they can't see.
-  if (t.clients > 1) {
+  if (counts && counts.withCallCentre > 1) {
+    // The backend's counts, the ones chat and the Dashboard's count line say: "across 19 of the 20 active clients
+    // with a call centre" (QA round 5, F1). Never counted here when the backend sent them.
+    const all = counts.withCallCentre;
+    const dialled = counts.withCalls ?? all;
+    parts.push(plain(" across "));
+    if (dialled === all) parts.push(plain("all "), strong(plural(all, "active client", "active clients", count)));
+    else parts.push(strong(count(dialled)), plain(" of the "), strong(plural(all, "active client", "active clients", count)));
+    parts.push(plain(" with a call centre"));
+  } else if (t.clients > 1) {
     // The same clients the Dashboard lists: active, with a call centre, with calls in the window.
     // Worded as the Dashboard's count line words them: "active clients with a call centre" (QA round 4, F3).
     parts.push(plain(" across "), strong(plural(t.clients, "active client", "active clients", count)), plain(" with a call centre"));
@@ -123,9 +134,11 @@ function clientRows(clientGroups, selectedClientGroup, datePreset) {
  * @param {object[]} clientGroups every group on the page
  * @param {string} selectedClientGroup a group id, or "all"
  * @param {string} datePreset the hub's date window
+ * @param {{counts?: object|null}} [opts] the backend's client counts (saleshub-totals backendCallCounts). When sent, no
+ *   finding states a client count of its own, so the card never says 19 in one line and 20 in the next (QA round 5, F1).
  * @returns {{tone: string, parts: {text: string, strong: boolean}[]}[]}
  */
-export function buildSalesFindings(clientGroups, selectedClientGroup = "all", datePreset) {
+export function buildSalesFindings(clientGroups, selectedClientGroup = "all", datePreset, { counts = null } = {}) {
   const totals = sumCallStats(clientGroups, selectedClientGroup, datePreset);
   if (!totals.calls) return [];
 
@@ -151,7 +164,9 @@ export function buildSalesFindings(clientGroups, selectedClientGroup = "all", da
         // nothing it was ranked against.
         plain(
           reachable.length > 1
-            ? `: the lowest of the ${count(reachable.length)} active clients with a call centre and ${REACH_MIN_LEADS}+ leads there.`
+            ? counts
+              ? `: the lowest of the active clients with a call centre and ${REACH_MIN_LEADS}+ leads there.`
+              : `: the lowest of the ${count(reachable.length)} active clients with a call centre and ${REACH_MIN_LEADS}+ leads there.`
             : "."
         ),
       ],
