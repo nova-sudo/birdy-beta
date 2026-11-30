@@ -84,16 +84,16 @@ describe("labels", () => {
 
   it("writes the footer and an agent's share", () => {
     const r = normalizeRoute(ROUTE)
-    expect(routeMeta(r)).toBe("34s · 18 credits")
+    expect(routeMeta(r)).toBe("34s")
     expect(routeMeta({ ...r, credits: 0, seconds: 12 })).toBe("12s")
-    expect(stepMeta(r.steps[2])).toBe("20s · 9 credits")
+    expect(stepMeta(r.steps[2])).toBe("20s")
     expect(stepMeta(r.steps[0])).toBe("")
   })
 
   it("counts a working route's time from when it started, between server updates", () => {
     const live = normalizeRoute({ ...ROUTE, status: "working", seconds: 3, started_at: 1_000_000 })
     expect(routeSeconds(live, 1_000_000 + 12_400)).toBe(12)
-    expect(routeMeta(live, 1_000_000 + 12_400)).toBe("12s · 18 credits")
+    expect(routeMeta(live, 1_000_000 + 12_400)).toBe("12s")
     // Never behind the server's own count.
     expect(routeSeconds(live, 1_000_000 + 1_000)).toBe(3)
     // A finished route keeps the time it was given.
@@ -214,3 +214,10 @@ describe("an agent working alone", () => {
     expect(routeWorthShowing(null)).toBe(false);
   });
 });
+
+describe("no credits on replies", () => {
+  it("never shows credits in a reply's footer or an agent's share", () => {
+    expect(routeMeta({ status: "done", seconds: 8, credits: 35.5, steps: [] })).toBe("8s")
+    expect(stepMeta({ seconds: 20, credits: 9 })).not.toMatch(/credit/)
+  })
+})

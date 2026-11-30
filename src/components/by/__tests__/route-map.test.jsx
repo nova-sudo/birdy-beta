@@ -28,7 +28,7 @@ describe("RouteMap", () => {
     within(group).getByRole("button", { name: /^Birdy, Chose Marketing Guru, Done$/ })
     within(group).getByRole("button", { name: /^Marketing Guru, 6 campaigns checked, Done$/ })
     expect(screen.getByText("Answer came back to Sales Coach")).toBeInTheDocument()
-    expect(screen.getByText("34s · 18 credits")).toBeInTheDocument()
+    expect(screen.getByText("34s")).toBeInTheDocument()
     // Birdy only ever appears in its round frame.
     expect(container.querySelectorAll(".rounded-full.border").length).toBeGreaterThan(0)
   })
@@ -110,7 +110,7 @@ describe("AgentPart", () => {
     const tools = within(part).getAllByRole("listitem")
     expect(tools.map((t) => t.textContent)).toEqual(["Campaign results, 7 days6 campaigns", "Leads by ad"])
     expect(within(part).getByText("The Spring Promo form was swapped.")).toBeInTheDocument()
-    expect(within(part).getByText("Done · 20s · 9 credits")).toBeInTheDocument()
+    expect(within(part).getByText("Done · 20s")).toBeInTheDocument()
     expect(within(part).getByRole("link", { name: /Open Marketing Guru’s chat/ })).toHaveAttribute("href", "/media-buyer/chat")
   })
 

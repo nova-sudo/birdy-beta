@@ -248,16 +248,17 @@ export function routeSeconds(route, now = Date.now()) {
   return route.seconds;
 }
 
-/** The footer's right side: "34s · 18 credits". Credits are left out while they are still zero. */
+/** The footer's right side: how long the reply took, "34s". Credits are not shown on replies (the owner's call);
+ *  they live in Settings → Plan & credits. */
 export function routeMeta(route, now) {
   if (!route) return "";
-  return [formatSeconds(routeSeconds(route, now)), route.credits > 0 ? formatCredits(route.credits) : null].filter(Boolean).join(" · ");
+  return formatSeconds(routeSeconds(route, now)) || "";
 }
 
 /** The same for one agent's share, for its part. */
 export function stepMeta(step) {
   if (!step) return "";
-  return [step.seconds > 0 ? formatSeconds(step.seconds) : null, step.credits > 0 ? formatCredits(step.credits) : null].filter(Boolean).join(" · ");
+  return step.seconds > 0 ? formatSeconds(step.seconds) : "";
 }
 
 /** The index of the agent at work right now (the last one marked working), or -1 when nobody is. */
