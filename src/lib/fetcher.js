@@ -1,4 +1,5 @@
 import { apiRequest } from "@/lib/api"
+import { registerAccountDates } from "@/lib/date-utils"
 
 /**
  * The one fetcher every SWR hook in the app uses.
@@ -31,7 +32,11 @@ export async function fetcher(endpoint) {
     throw err
   }
 
-  return res.json()
+  const data = await res.json()
+  // A response that says what day it is for the accounts (client-groups' meta)
+  // anchors every preset window on it, before any page reads the figures.
+  if (data && typeof data === "object" && data.meta) registerAccountDates(data.meta)
+  return data
 }
 
 /**

@@ -10,6 +10,7 @@
 // metric. Nothing on this screen invents a spend curve.
 
 import { format, startOfMonth, startOfWeek } from "date-fns";
+import { accountTodayDate } from "./date-utils";
 
 export const GRANULARITIES = ["Daily", "Weekly", "Monthly"];
 
@@ -92,8 +93,9 @@ export function parseDayLocal(value) {
 export function fillDays(rows, start, end, blank) {
   const list = rows ?? [];
   if (!start || !DAY_ONLY.test(start)) return list;
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // The accounts' today (backend, else Europe/London), not the browser's.
+  const t = accountTodayDate();
+  const today = new Date(t.getFullYear(), t.getMonth(), t.getDate());
   const last = end && DAY_ONLY.test(end) ? parseDayLocal(end) : today;
   const stop = last > today ? today : last;
   const have = new Set(list.map((r) => r.date));
@@ -107,7 +109,7 @@ export function fillDays(rows, start, end, blank) {
   return out.sort((a, b) => String(a.date).localeCompare(String(b.date)));
 }
 
-export function bucketSeries(rows, getDate, granularity, weight = () => 1, { now = new Date() } = {}) {
+export function bucketSeries(rows, getDate, granularity, weight = () => 1, { now = accountTodayDate() } = {}) {
   const bucket = BUCKET[granularity] ?? BUCKET.Daily;
   // The bucket holding today is still filling: its readout says so, wherever this series is drawn.
   const current = bucket.key(now);
