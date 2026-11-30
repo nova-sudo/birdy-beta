@@ -68,11 +68,12 @@ export function cplInitial(value) {
   return { mode: "one", all: value?.default != null ? String(value.default) : "", each: {} }
 }
 
-/** permissions: what it may change in Meta. Budgets are never offered. */
+/** permissions: what it may change in Meta. Budgets are offered but never suggested: off until the owner turns them on. */
 export const PERMISSIONS = [
   { key: "ads", label: "Pause and turn on ads" },
   { key: "adsets", label: "Pause and turn on ad sets" },
   { key: "campaigns", label: "Pause and turn on campaigns" },
+  { key: "budgets", label: "Change budgets, only when you approve" },
 ]
 export function permissionsInitial(value) {
   return Object.fromEntries(PERMISSIONS.map(({ key }) => [key, Boolean(value?.[key])]))

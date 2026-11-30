@@ -10,8 +10,15 @@ const PERMISSIONS = [
   { key: "ads", title: "Turn ads on and off", detail: "Pause losers, revive old winners" },
   { key: "adsets", title: "Turn ad sets on and off", detail: "When every ad in the set is failing" },
   { key: "campaigns", title: "Turn campaigns on and off", detail: "Off by default. Big blast radius." },
-  { key: "budgets", title: "Change budgets", detail: "Coming later", locked: true },
+  { key: "budgets", title: "Change budgets", detail: budgetsDetail },
 ]
+
+/** Budgets: off by default; each approved change stays within the max budget change per move. */
+function budgetsDetail(guardrails) {
+  const cap = Number(guardrails?.max_budget_change_pct)
+  const limit = Number.isFinite(cap) && cap > 0 ? `${cap}%` : "the max budget change"
+  return `Off by default. Only changes you approve, each within ${limit} per move.`
+}
 
 function Row({ icon: Icon, title, detail, control, className }) {
   return (
@@ -53,7 +60,7 @@ function BlurField({ value, onCommit, className, ...props }) {
  *
  * @param {object} props
  * @param {{ads: boolean, adsets: boolean, campaigns: boolean, budgets: boolean}} props.permissions
- * @param {{max_pauses_per_client_day: number, protect_last_live_ad: boolean, protected_tags: string[]}} props.guardrails
+ * @param {{max_pauses_per_client_day: number, protect_last_live_ad: boolean, protected_tags: string[], max_budget_change_pct?: number}} props.guardrails
  * @param {(patch: {permissions?: object, guardrails?: object}) => void} props.onChange Only the changed keys
  */
 export function GuardrailsForm({ permissions = {}, guardrails = {}, onChange, className }) {
@@ -68,12 +75,11 @@ export function GuardrailsForm({ permissions = {}, guardrails = {}, onChange, cl
             <Row
               key={p.key}
               title={p.title}
-              detail={p.detail}
+              detail={typeof p.detail === "function" ? p.detail(guardrails) : p.detail}
               control={
                 <Switch
                   aria-label={p.title}
-                  checked={p.locked ? false : permissions[p.key] === true}
-                  disabled={p.locked}
+                  checked={permissions[p.key] === true}
                   onCheckedChange={(on) => onChange({ permissions: { [p.key]: on } })}
                 />
               }

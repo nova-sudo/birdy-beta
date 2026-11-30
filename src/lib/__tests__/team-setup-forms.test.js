@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest"
 import {
-  clientsBody, clientsInitial, playbookLines, cplBody, cplInitial, outcomeChoices, outcomesBody, permissionsBody, practiceLines, scheduleBody, scheduleInitial, speedBody,
+  clientsBody, clientsInitial, playbookLines, cplBody, cplInitial, outcomeChoices, outcomesBody, permissionsBody, permissionsInitial, practiceLines, scheduleBody, scheduleInitial, speedBody,
 } from "../team-setup-forms"
 
 describe("setup interview forms", () => {
@@ -20,8 +20,10 @@ describe("setup interview forms", () => {
     expect(cplInitial({ default: null, clients: { a: 5 } })).toEqual({ mode: "each", all: "", each: { a: "5" } })
   })
 
-  it("never sends budgets", () => {
-    expect(permissionsBody({ ads: true, budgets: true })).toEqual({ ads: true, adsets: false, campaigns: false })
+  it("offers budgets, off unless the owner turns them on", () => {
+    expect(permissionsInitial(null)).toEqual({ ads: false, adsets: false, campaigns: false, budgets: false })
+    expect(permissionsBody({ ads: true })).toEqual({ ads: true, adsets: false, campaigns: false, budgets: false })
+    expect(permissionsBody({ ads: true, budgets: true })).toEqual({ ads: true, adsets: false, campaigns: false, budgets: true })
   })
 
   it("checks the schedule", () => {

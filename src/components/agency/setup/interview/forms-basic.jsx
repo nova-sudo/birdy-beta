@@ -120,15 +120,15 @@ function Suggestion({ onUse, children }) {
   );
 }
 
-/** What it may change in Meta without asking. Budgets are never on the list. */
+/** What it may change in Meta. Budgets are on the list but never suggested: off until the owner turns them on. */
 export function PermissionsForm({ initial, data, onSubmit, saveLabel }) {
   // A suggestion is offered, never pre-set: everything starts off until the owner chooses.
   const [state, setState] = useState(() => permissionsInitial(initial));
   const { busy, error, run } = useSave(onSubmit);
-  const suggested = !initial && data?.suggestion && PERMISSIONS.some((p) => data.suggestion[p.key]) ? permissionsInitial(data.suggestion) : null;
+  const suggested = !initial && data?.suggestion && PERMISSIONS.some((p) => data.suggestion[p.key]) ? permissionsInitial({ ...data.suggestion, budgets: false }) : null;
   return (
     <FormShell label="Permissions" error={error} busy={busy} onSave={() => run(permissionsBody(state))} saveLabel={saveLabel}>
-      <p className="text-by-body-sm text-by-text-2">Switched off, I ask you first. I never change budgets.</p>
+      <p className="text-by-body-sm text-by-text-2">Switched off, I ask you first. Budgets stay off unless you turn them on, and even then I only change one after you approve it.</p>
       {suggested && (
         <Suggestion onUse={() => setState(suggested)}>
           {PERMISSIONS.filter((p) => suggested[p.key]).map((p) => p.label.toLowerCase()).join(", ")}
