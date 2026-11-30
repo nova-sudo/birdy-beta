@@ -18,7 +18,7 @@ describe("buildSalesInsight", () => {
     const parts = buildSalesInsight(totals);
 
     expect(text(parts)).toBe(
-      "Your call centres placed 17,687 calls to 8,260 leads across 12 active clients this period: " +
+      "Your call centres placed 17,687 calls to 8,260 leads across 12 active clients with a call centre this period: " +
         "16,365 outbound and 1,322 inbound."
     );
     expect(emphasised(parts)).toEqual([
@@ -108,7 +108,7 @@ describe("buildSalesFindings", () => {
 
     expect(findings.map((f) => f.tone)).toEqual(["warning", "success", "neutral"]);
     expect(text(findings[0].parts)).toBe(
-      "Bbl Lanarkshire reached only 12% of its 946 leads in Hot Prospector: the lowest of the 2 active clients with 50+ leads there."
+      "Bbl Lanarkshire reached only 12% of its 946 leads in Hot Prospector: the lowest of the 2 active clients with a call centre and 50+ leads there."
     );
     expect(emphasised(findings[0].parts)).toEqual(["Bbl Lanarkshire", "12%"]);
     // 323 of 425 calls.
@@ -126,7 +126,7 @@ describe("buildSalesFindings", () => {
     const findings = buildSalesFindings([...findingsGroups, paused], "all", "maximum");
 
     expect(text(findings[0].parts)).toBe(
-      "Bbl Lanarkshire reached only 12% of its 946 leads in Hot Prospector: the lowest of the 2 active clients with 50+ leads there."
+      "Bbl Lanarkshire reached only 12% of its 946 leads in Hot Prospector: the lowest of the 2 active clients with a call centre and 50+ leads there."
     );
   });
 

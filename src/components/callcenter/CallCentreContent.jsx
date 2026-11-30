@@ -19,7 +19,8 @@ import { useRememberViewCatalogue } from "@/lib/view-catalogues"
 import { apiRequest } from "@/lib/api"
 import { STORAGE_KEYS } from "@/lib/constants"
 import { presetToDateRange } from "@/lib/date-utils"
-import { agencyCallGroups, overviewCountLine, windowCallSeries, windowCallTotals } from "@/lib/saleshub-totals"
+import { agencyCallGroups, notCountedCallClients, overviewCountLine, windowCallSeries, windowCallTotals } from "@/lib/saleshub-totals"
+import { Disclosure, Table, TableBody, TableHead, Td, Th, Tr } from "@/components/by"
 import { Sparkline } from "@/components/ui/sparkline"
 import { scopeHasCallCentre, groupsWithoutCallCentre } from "@/lib/call-centre-availability"
 import { CallCentreUnavailable } from "@/components/callcenter/CallCentreUnavailable"
@@ -1152,6 +1153,42 @@ const LEADS_BACKGROUND_CONCURRENCY = 6
 // internal otherwise. The Sales Hub renders the picker itself, in its own
 // header row, and so owns the value; /clients/[id] is already scoped to one
 // client and never moves it, so it passes nothing and this keeps its own.
+/**
+ * The clients the agency's call figures leave out, folded under the table in a muted group with the
+ * reason for each, so a client set to "no call centre" or paused is accounted for rather than missing.
+ */
+export function NotCountedGroup({ rows }) {
+  return (
+    <Disclosure
+      label="Not counted in these figures"
+      count={rows.length}
+      className="mt-3 shrink-0"
+      data-testid="not-counted"
+    >
+      <div className="max-h-56 overflow-y-auto">
+        <Table className="text-by-muted">
+          <TableHead>
+            <Tr>
+              <Th>Client</Th>
+              <Th>Why</Th>
+              <Th>Calls in range</Th>
+            </Tr>
+          </TableHead>
+          <TableBody>
+            {rows.map((r) => (
+              <Tr key={r.id ?? r.name}>
+                <Td className="text-by-text-2">{r.name}</Td>
+                <Td>{r.reason}</Td>
+                <Td className="tabular-nums">{r.calls == null ? "–" : r.calls.toLocaleString("en-GB")}</Td>
+              </Tr>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </Disclosure>
+  )
+}
+
 export function CallCentreContent({
   clientGroups,
   groupsLoading,
@@ -1166,6 +1203,8 @@ export function CallCentreContent({
   // In a height-bounded column (Sales Coach's Dashboard tab): the tab row
   // stays put and each table scrolls inside its own card.
   fill = false,
+  // The backend's `not_counted` for the range (saleshub-totals backendNotCounted), when it sends one.
+  notCounted = null,
 }) {
   const [activeTab, setActiveTab] = useState(showGroupFilter ? "overview" : "leads")
   const [searchQuery, setSearchQuery] = useState("")
@@ -1292,6 +1331,12 @@ export function CallCentreContent({
         : overviewRows.filter((r) => r.id === selectedClientGroup)
       ).filter((r) => r.total_calls > 0),
     [overviewRows, selectedClientGroup, agencyIds],
+  )
+
+  // The clients those rows leave out, and why: shown in their own muted group, never dropped (QA round 4, F2).
+  const notCountedRows = useMemo(
+    () => (selectedClientGroup === "all" ? notCountedCallClients(clientGroups, datePreset, notCounted) : []),
+    [clientGroups, datePreset, notCounted, selectedClientGroup],
   )
 
   // The selected client's GHL location id (drives the Leads fetch); null for "all".
@@ -1767,6 +1812,9 @@ export function CallCentreContent({
                 isLoading={groupsLoading}
                 onRowClick={handleDrillIn}
               />
+            )}
+            {activeTab === "overview" && showGroupFilter && selectedClientGroup === "all" && !groupsLoading && notCountedRows.length > 0 && (
+              <NotCountedGroup rows={notCountedRows} />
             )}
 
             {activeTab === "leads" && (

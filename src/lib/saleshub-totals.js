@@ -1,5 +1,5 @@
 import { groupHasCallCentre } from "./call-centre-availability";
-import { activeGroups } from "./client-status";
+import { activeGroups, isActive } from "./client-status";
 import { presetToDateRange } from "./date-utils";
 
 // The Sales Hub's figures, summed straight from the client groups already on
@@ -44,6 +44,87 @@ export const agencyCallGroups = (clientGroups) => activeGroups(clientGroups ?? [
 export function overviewCountLine(shown, total) {
   const set = `${total} active ${total === 1 ? "client" : "clients"} with a call centre`;
   return shown === total ? `${set}, all with calls in this range` : `${shown} of ${set} made calls in this range`;
+}
+
+/**
+ * The backend's list of clients left out of the agency's call totals, wherever a response put it
+ * (`not_counted`, or under `call_totals` / `calls`). Null when it sent none.
+ * @param {object} [meta] the client-groups response's meta
+ * @returns {{client: string, calls: number, reason: string, client_group_id?: string}[] | null}
+ */
+export function backendNotCounted(meta) {
+  const list = meta?.not_counted ?? meta?.call_totals?.not_counted ?? meta?.calls?.not_counted;
+  return Array.isArray(list) ? list : null;
+}
+
+const sentenceCase = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+
+/**
+ * The clients the agency's call totals leave out, and why, so none disappears silently (QA round 4,
+ * F2): every active client with no call centre linked, and any paused client that still logged calls
+ * in the range. Calls come from the backend's `not_counted` when it sent one, else from the client's
+ * own daily rows; null when neither says (a client with no call centre is served no call rows).
+ *
+ * @param {object[]} clientGroups every group on the page
+ * @param {string} datePreset the range
+ * @param {object[]|null} [notCounted] the backend's `not_counted`, see backendNotCounted
+ * @returns {{id: string|null, name: string, reason: string, calls: number|null, linked: boolean}[]} busiest first, then by name
+ */
+export function notCountedCallClients(clientGroups, datePreset, notCounted = null) {
+  const groups = clientGroups ?? [];
+  const counted = new Set(agencyCallGroups(groups).map((g) => g.id));
+  const backend = Array.isArray(notCounted) ? notCounted : [];
+  const used = new Set();
+  const backendFor = (g) => {
+    const i = backend.findIndex((r) => (r.client_group_id && r.client_group_id === g.id) || (!r.client_group_id && r.client === g.name));
+    if (i < 0) return null;
+    used.add(i);
+    return backend[i];
+  };
+
+  const rows = [];
+  for (const g of groups) {
+    if (counted.has(g.id)) continue;
+    const linked = groupHasCallCentre(g) && g.call_centre?.linked !== false;
+    const active = isActive(g);
+    const fromBackend = backendFor(g);
+    const daily = g.hotprospector?.daily_calls;
+    const calls = Number.isFinite(fromBackend?.calls) ? fromBackend.calls : Array.isArray(daily) ? windowCallTotals(daily, datePreset).calls : null;
+    // A paused client only matters here when it still dialled: otherwise it is simply paused.
+    if (!active && !(calls > 0)) continue;
+    const reason = fromBackend?.reason
+      ? sentenceCase(fromBackend.reason)
+      : !linked
+        ? (g.call_centre?.label ?? "No call centre linked") + (active ? "" : ", paused")
+        : "Paused";
+    rows.push({ id: g.id ?? null, name: g.name || "Unnamed client", reason, calls, linked });
+  }
+  // Anything the backend named that isn't on the page still gets its line.
+  backend.forEach((r, i) => {
+    if (used.has(i) || !r?.client) return;
+    rows.push({ id: r.client_group_id ?? null, name: r.client, reason: sentenceCase(r.reason ?? "Not counted"), calls: Number.isFinite(r.calls) ? r.calls : null, linked: false });
+  });
+  return rows.sort((a, b) => (b.calls ?? -1) - (a.calls ?? -1) || a.name.localeCompare(b.name));
+}
+
+/**
+ * Bird's Eye's not-counted line, or null when nothing is left out: the clients that logged calls
+ * the totals leave out, by name, then how many active clients have no call centre.
+ * "Not counted: Beaulea Clinic 1 call (paused), The Bodi Genie 1 call (paused); 13 active clients have no call centre linked."
+ */
+export function notCountedLine(rows) {
+  const list = rows ?? [];
+  if (!list.length) return null;
+  const dialled = list.filter((r) => r.calls > 0);
+  const quiet = list.filter((r) => !(r.calls > 0) && !r.linked);
+  const parts = [];
+  if (dialled.length) {
+    parts.push(dialled.map((r) => `${r.name} ${r.calls.toLocaleString("en-GB")} ${r.calls === 1 ? "call" : "calls"} (${r.reason.toLowerCase()})`).join(", "));
+  }
+  if (quiet.length) {
+    parts.push(`${quiet.length} active ${quiet.length === 1 ? "client has" : "clients have"} no call centre linked`);
+  }
+  return parts.length ? `Not counted: ${parts.join("; ")}.` : null;
 }
 
 /** One client when one is picked (whatever its status), else the agency's set above. */

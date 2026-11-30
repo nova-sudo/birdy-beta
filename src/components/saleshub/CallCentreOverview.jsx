@@ -12,7 +12,7 @@
 import { useMemo, useState } from "react"
 import { BirdyBriefing, CALL_CHART_LOADING, LoadError, MetricTabsChart } from "@/components/portfolio"
 import { buildSalesFindings, buildSalesInsight, insightPrompt } from "@/lib/saleshub-insight"
-import { formatTotal, sumCallStats } from "@/lib/saleshub-totals"
+import { formatTotal, notCountedCallClients, notCountedLine, sumCallStats } from "@/lib/saleshub-totals"
 import { DATE_PRESETS } from "@/lib/constants"
 import { KPI_PRESENTATION } from "@/app/Sales-Hub/presentation"
 import { useSalesHubSeries } from "@/app/Sales-Hub/useSalesHubSeries"
@@ -55,6 +55,8 @@ export function CallCentreOverview({
   groupsError,
   onRetry,
   onAsk,
+  // The backend's `not_counted` for the range, when it sends one (saleshub-totals backendNotCounted).
+  notCounted = null,
 }) {
   // Keyed by figure (presentation key), not by series: the tab is what the
   // reader clicked, and presentation.js says which curve that opens.
@@ -74,7 +76,12 @@ export function CallCentreOverview({
     () => sumCallStats(clientGroups, selectedClientGroup, datePreset),
     [clientGroups, selectedClientGroup, datePreset]
   )
-  const insight = useMemo(() => buildSalesInsight(totals), [totals])
+  // Across the agency, the headline also says who the figures leave out (QA round 4, F3).
+  const leftOut = useMemo(
+    () => (selectedClientGroup && selectedClientGroup !== "all" ? null : notCountedLine(notCountedCallClients(clientGroups, datePreset, notCounted))),
+    [clientGroups, datePreset, notCounted, selectedClientGroup]
+  )
+  const insight = useMemo(() => buildSalesInsight(totals, { notCounted: leftOut }), [totals, leftOut])
   const findings = useMemo(
     () => buildSalesFindings(clientGroups, selectedClientGroup, datePreset),
     [clientGroups, selectedClientGroup, datePreset]

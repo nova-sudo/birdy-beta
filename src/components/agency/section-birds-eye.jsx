@@ -9,6 +9,7 @@ import { FunnelChart } from "@/components/agency/funnel-chart";
 import { usePortfolioData } from "@/app/dashboard/usePortfolioData";
 import { MarketingContent } from "@/components/campaigns/MarketingContent";
 import { CallCentreOverview } from "@/components/saleshub/CallCentreOverview";
+import { backendNotCounted } from "@/lib/saleshub-totals";
 import { resolveSection } from "@/components/agency/sections";
 import { sectionTabHref, useSectionTabs } from "@/components/agency/tabs";
 import { SectionMore } from "@/components/agency/section-more";
@@ -62,7 +63,7 @@ export function SectionBirdsEye({ section: which }) {
   const coach = section.key === "coach";
 
   // What the old hubs were handed: every client group with its per-day series, for the address's range.
-  const { clientGroups, loading: groupsLoading, error: groupsError, refresh, invalidate } = useRangeGroups(useClientGroupsWithSeries, range.preset);
+  const { clientGroups, meta, loading: groupsLoading, error: groupsError, refresh, invalidate } = useRangeGroups(useClientGroupsWithSeries, range.preset);
   // The cards under the old section.
   const data = usePortfolioData({ preset: range.preset, granularity: "Daily", chartMetric: "leads", clientId });
   const { client } = data;
@@ -111,6 +112,7 @@ export function SectionBirdsEye({ section: which }) {
                     groupsError={groupsError}
                     onRetry={refresh}
                     onAsk={ask}
+                    notCounted={backendNotCounted(meta)}
                   />
                 ) : (
                   <MarketingContent

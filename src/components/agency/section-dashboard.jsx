@@ -9,6 +9,7 @@ import { sectionTabHref, useSectionTabs } from "@/components/agency/tabs";
 import { SectionMore } from "@/components/agency/section-more";
 import { pdFontClass } from "@/lib/pd-fonts";
 import { useClientGroupsWithSeries } from "@/lib/useClientGroupsWithSeries";
+import { backendNotCounted } from "@/lib/saleshub-totals";
 import { AskDock, PAGE, RangeMenu, scopedSubtitle, useAddressRange, useRangeGroups, useSectionChat } from "./section-parts";
 
 /**
@@ -32,7 +33,7 @@ export function SectionDashboard({ section: which }) {
   const coach = section.key === "coach";
 
   // What the old hubs were handed: every client group for the range, with its per-day series.
-  const { clientGroups, loading, error, refresh, invalidate } = useRangeGroups(useClientGroupsWithSeries, range.preset);
+  const { clientGroups, meta, loading, error, refresh, invalidate } = useRangeGroups(useClientGroupsWithSeries, range.preset);
   const group = clientId ? clientGroups.find((g) => g.id === clientId) ?? null : null;
   const chat = useSectionChat(section, "ask_table", group);
 
@@ -70,6 +71,7 @@ export function SectionDashboard({ section: which }) {
               selectedClientGroup={clientId ?? "all"}
               onSelectClientGroup={pickClient}
               onCallCentreChanged={refresh}
+              notCounted={backendNotCounted(meta)}
               fill
             />
           ) : (

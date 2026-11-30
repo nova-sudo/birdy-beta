@@ -26,9 +26,10 @@ const pct = (n) => `${Math.round(n * 100)}%`;
  * Build the card's copy for the period.
  *
  * @param {{calls, called, inbound, outbound, clients}} totals summed call stats
+ * @param {{notCounted?: string|null}} [opts] the not-counted line (saleshub-totals notCountedLine), added at the end
  * @returns {{text: string, strong: boolean}[]}
  */
-export function buildSalesInsight(totals) {
+export function buildSalesInsight(totals, { notCounted = null } = {}) {
   const t = totals ?? {};
 
   if (!t.calls) {
@@ -50,7 +51,8 @@ export function buildSalesInsight(totals) {
   // as "across 1 client", which tells the reader nothing they can't see.
   if (t.clients > 1) {
     // The same clients the Dashboard lists: active, with a call centre, with calls in the window.
-    parts.push(plain(" across "), strong(plural(t.clients, "active client", "active clients", count)));
+    // Worded as the Dashboard's count line words them: "active clients with a call centre" (QA round 4, F3).
+    parts.push(plain(" across "), strong(plural(t.clients, "active client", "active clients", count)), plain(" with a call centre"));
   }
 
   parts.push(plain(" this period: "), strong(`${count(t.outbound)} outbound`));
@@ -61,6 +63,7 @@ export function buildSalesInsight(totals) {
   }
 
   parts.push(plain("."));
+  if (notCounted) parts.push(plain(` ${notCounted}`));
   return parts;
 }
 
@@ -148,7 +151,7 @@ export function buildSalesFindings(clientGroups, selectedClientGroup = "all", da
         // nothing it was ranked against.
         plain(
           reachable.length > 1
-            ? `: the lowest of the ${count(reachable.length)} active clients with ${REACH_MIN_LEADS}+ leads there.`
+            ? `: the lowest of the ${count(reachable.length)} active clients with a call centre and ${REACH_MIN_LEADS}+ leads there.`
             : "."
         ),
       ],

@@ -33,7 +33,8 @@ const GROUPS = [
   { id: "a", name: "Aura", client_status: "Active", health: "Healthy" },
   { id: "b", name: "Beaulea Clinic", client_status: "Active", health: "Critical" },
 ]
-const groups = () => ({ clientGroups: GROUPS, loading: false, error: null, datePreset: "last_7d", setDatePreset, refresh: vi.fn(), invalidate: vi.fn() })
+const meta = { value: null }
+const groups = () => ({ clientGroups: GROUPS, meta: meta.value, loading: false, error: null, datePreset: "last_7d", setDatePreset, refresh: vi.fn(), invalidate: vi.fn() })
 vi.mock("@/lib/useClientGroups", () => ({ useClientGroups: () => groups() }))
 vi.mock("@/lib/useClientGroupsWithSeries", () => ({ useClientGroupsWithSeries: () => groups() }))
 vi.mock("@/lib/chat-store", () => ({ useChat: () => ({ messages: [], loading: false, sessionId: null, submittedUIs: [] }), sendChatMessage: vi.fn(), markUISubmitted: vi.fn() }))
@@ -46,6 +47,7 @@ beforeEach(() => {
   route.path = "/media-buyer/table"
   seen.marketing = null
   seen.calls = null
+  meta.value = null
 })
 
 describe("Marketing Guru's Dashboard tab", () => {
@@ -95,5 +97,17 @@ describe("Sales Coach's Dashboard tab", () => {
     expect(seen.calls.selectedClientGroup).toBe("b")
     await userEvent.click(screen.getAllByRole("button", { name: "Show all clients" }).at(-1))
     expect(replace).toHaveBeenLastCalledWith("/sales-coach/table")
+  })
+})
+
+describe("Sales Coach's Dashboard tab, not-counted clients", () => {
+  it("hands the table the backend's not_counted for the range, or null when it sent none", () => {
+    route.path = "/sales-coach/table"
+    render(<SectionDashboard section="coach" />)
+    expect(seen.calls.notCounted).toBeNull()
+    const list = [{ client: "Lizzie Jayne's Beauty", calls: 9, reason: "no call centre linked" }]
+    meta.value = { not_counted: list }
+    render(<SectionDashboard section="coach" />)
+    expect(seen.calls.notCounted).toBe(list)
   })
 })
