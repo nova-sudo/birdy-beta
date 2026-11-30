@@ -25,8 +25,10 @@ const group = (id, name, extra = {}) => ({
 })
 // Only two groups on the page, so any figure of 20 / 19 / 13 below can only have come from the backend.
 const GROUPS = [
-  group("a", "Aura", { hotprospector: { metrics: { total_leads: 400 }, call_stats: { leads_with_calls: 40 }, daily_calls: [{ date: "2026-11-27", calls: 255 }] } }),
-  group("b", "Bodi", { hotprospector: { metrics: { total_leads: 300 }, call_stats: { leads_with_calls: 200 }, daily_calls: [{ date: "2026-11-27", calls: 100 }] } }),
+  group("a", "Aura", { hotprospector: { metrics: { total_leads: 4000 }, call_stats: { leads_with_calls: 40 }, daily_calls: [{ date: "2026-11-27", calls: 255 }] },
+    gohighlevel: { metrics: { funnel: { leads: 400, called: 40 } } } }),
+  group("b", "Bodi", { hotprospector: { metrics: { total_leads: 3000 }, call_stats: { leads_with_calls: 200 }, daily_calls: [{ date: "2026-11-27", calls: 100 }] },
+    gohighlevel: { metrics: { funnel: { leads: 300, called: 200 } } } }),
   { id: "c", name: "Beaulea Clinic", client_status: "Inactive", call_log_provider: "hotprospector", call_centre: linked, hotprospector: { daily_calls: [{ date: "2026-11-27", calls: 1 }] } },
 ]
 const text = (parts) => parts.map((p) => p.text).join("")
@@ -79,7 +81,7 @@ describe("every surface copies the backend's counts", () => {
 
     const findings = buildSalesFindings(GROUPS, "all", "last_7d", { counts }).map((f) => text(f.parts)).join(" ")
     expect(findings).toContain("Aura reached only 10%")
-    expect(findings).toContain("the lowest of the active clients with a call centre and 50+ leads there.")
+    expect(findings).toContain("the lowest of the active clients with a call centre and 10+ new leads.")
     expect(findings).not.toMatch(/\b2 active clients\b/)
   })
 
@@ -87,7 +89,7 @@ describe("every surface copies the backend's counts", () => {
     const headline = text(buildSalesInsight({ calls: 355, called: 240, clients: 2, outbound: 355, inbound: 0 }))
     expect(headline).toContain("across 2 active clients with a call centre")
     const findings = buildSalesFindings(GROUPS, "all", "last_7d").map((f) => text(f.parts)).join(" ")
-    expect(findings).toContain("the lowest of the 2 active clients with a call centre and 50+ leads there.")
+    expect(findings).toContain("the lowest of the 2 active clients with a call centre and 10+ new leads.")
   })
 
   it("Agency Ops' call insights say which clients they cover", () => {

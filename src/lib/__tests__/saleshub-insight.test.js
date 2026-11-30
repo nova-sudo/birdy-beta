@@ -73,10 +73,13 @@ const group = (id, name, { leads, called, transfers, daily, provider }) => ({
   name,
   call_log_provider: provider,
   hotprospector: {
-    metrics: { total_leads: leads },
-    call_stats: { total_calls: daily.reduce((s, d) => s + d.calls, 0), leads_with_calls: called, transfers },
+    // Hot Prospector's whole lead pool and the leads it called in the window: never the reach (QA5).
+    metrics: { total_leads: leads * 10 },
+    call_stats: { total_calls: daily.reduce((s, d) => s + d.calls, 0), leads_with_calls: called * 3, transfers },
     daily_calls: daily,
   },
+  // The window's new leads and those of them called: the reach Bird's Eye and get_lead_reach give.
+  gohighlevel: { metrics: { funnel: { leads, called } } },
 });
 
 const day = (date, calls, inbound, talk_min) => ({ date, calls, inbound, talk_min, called: 0 });
@@ -95,7 +98,7 @@ const findingsGroups = [
     daily: [day("2026-08-13", 100, 0, 30)],
   }),
   group("cove", "Cove", {
-    leads: 10,
+    leads: 5,
     called: 1,
     transfers: 0,
     daily: [day("2026-08-13", 2, 0, 1)],
@@ -108,7 +111,7 @@ describe("buildSalesFindings", () => {
 
     expect(findings.map((f) => f.tone)).toEqual(["warning", "success", "neutral"]);
     expect(text(findings[0].parts)).toBe(
-      "Bbl Lanarkshire reached only 12% of its 946 leads in Hot Prospector: the lowest of the 2 active clients with a call centre and 50+ leads there."
+      "Bbl Lanarkshire reached only 12% of its 946 new leads: the lowest of the 2 active clients with a call centre and 10+ new leads."
     );
     expect(emphasised(findings[0].parts)).toEqual(["Bbl Lanarkshire", "12%"]);
     // 323 of 425 calls.
@@ -126,21 +129,19 @@ describe("buildSalesFindings", () => {
     const findings = buildSalesFindings([...findingsGroups, paused], "all", "maximum");
 
     expect(text(findings[0].parts)).toBe(
-      "Bbl Lanarkshire reached only 12% of its 946 leads in Hot Prospector: the lowest of the 2 active clients with a call centre and 50+ leads there."
+      "Bbl Lanarkshire reached only 12% of its 946 new leads: the lowest of the 2 active clients with a call centre and 10+ new leads."
     );
   });
 
-  it("ignores a tiny pool when ranking reach — one call would move it ten points", () => {
+  it("ignores a client with a handful of new leads when ranking reach — one call would move it twenty points", () => {
     const findings = buildSalesFindings(findingsGroups, "all", "maximum");
 
     expect(findings.map((f) => text(f.parts)).join(" ")).not.toContain("Cove");
   });
 
-  it("says nothing about reach when every client with a pool reaches a quarter of it", () => {
+  it("says nothing about reach when every client with 10+ new leads called half of them", () => {
     const reached = findingsGroups.map((g) =>
-      g.id === "bbl"
-        ? { ...g, hotprospector: { ...g.hotprospector, call_stats: { ...g.hotprospector.call_stats, leads_with_calls: 300 } } }
-        : g
+      g.id === "bbl" ? { ...g, gohighlevel: { metrics: { funnel: { leads: 946, called: 473 } } } } : g
     );
     const findings = buildSalesFindings(reached, "all", "maximum");
 
@@ -151,7 +152,7 @@ describe("buildSalesFindings", () => {
     const findings = buildSalesFindings(findingsGroups, "bbl", "maximum");
 
     expect(findings.map((f) => f.tone)).toEqual(["warning", "neutral"]);
-    expect(text(findings[0].parts)).toBe("Bbl Lanarkshire reached only 12% of its 946 leads in Hot Prospector.");
+    expect(text(findings[0].parts)).toBe("Bbl Lanarkshire reached only 12% of its 946 new leads.");
     expect(findings.map((f) => text(f.parts)).join(" ")).not.toMatch(/most calls|in view|of the total/);
   });
 

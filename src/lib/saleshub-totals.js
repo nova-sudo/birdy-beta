@@ -1,6 +1,7 @@
 import { groupHasCallCentre } from "./call-centre-availability";
 import { activeGroups, isActive } from "./client-status";
 import { presetToDateRange } from "./date-utils";
+import { reachShare } from "./portfolio-aggregate";
 
 // The Sales Hub's figures, summed straight from the client groups already on
 // the page. Nothing here fetches — each figure is a sum of what
@@ -180,6 +181,24 @@ function scopedGroups(clientGroups, selectedClientGroup) {
   return selectedClientGroup && selectedClientGroup !== "all"
     ? (clientGroups ?? []).filter((g) => g.id === selectedClientGroup)
     : agencyCallGroups(clientGroups);
+}
+
+/**
+ * One client's new leads in the window and how many of them got a call, from the CRM cohort funnel
+ * (`gohighlevel.metrics.funnel`, served for the requested preset): the figures get_lead_reach (Sales
+ * Coach chat) and Bird's Eye count. Never Hot Prospector's lead pool (`hotprospector.metrics.total_leads`):
+ * that is every lead HP holds for the client, all time, and read as "Total leads 610" for a week with 23
+ * new leads (QA5). `reach` is a 0-1 share, null when the funnel is not ready or there were no new leads.
+ * @returns {{newLeads: number, called: number, reach: number|null}}
+ */
+export function windowLeadReach(group) {
+  const funnel = group?.gohighlevel?.metrics?.funnel;
+  const share = reachShare(funnel);
+  return {
+    newLeads: Number(funnel?.leads) || 0,
+    called: Number(funnel?.called) || 0,
+    reach: share == null ? null : Math.round(share * 10) / 1000,
+  };
 }
 
 /**

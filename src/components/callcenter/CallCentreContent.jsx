@@ -19,7 +19,7 @@ import { useRememberViewCatalogue } from "@/lib/view-catalogues"
 import { apiRequest } from "@/lib/api"
 import { STORAGE_KEYS } from "@/lib/constants"
 import { presetToDateRange } from "@/lib/date-utils"
-import { agencyCallGroups, notCountedCallClients, overviewCountLine, windowCallSeries, windowCallTotals } from "@/lib/saleshub-totals"
+import { agencyCallGroups, notCountedCallClients, overviewCountLine, windowCallSeries, windowCallTotals, windowLeadReach } from "@/lib/saleshub-totals"
 import { Disclosure, Table, TableBody, TableHead, Td, Th, Tr } from "@/components/by"
 import { Sparkline } from "@/components/ui/sparkline"
 import { scopeHasCallCentre, groupsWithoutCallCentre } from "@/lib/call-centre-availability"
@@ -616,13 +616,42 @@ function MemberAnalyzeDialog({ member }) {
 const MEMBER_AI_CELL = (_v, row) => <MemberAnalyzeDialog member={row} />
 
 // ── Column definitions per tab ───────────────────────────────────────────────
-// Under the client's name: how much of its pool the window's calls reached.
+// Under the client's name: how many of the window's new leads got a call.
 // Both halves of that ratio already have a column, but the ratio is the fact
 // a reader actually wants, and it does not earn a column of its own.
 const REACH_SUB = (row) =>
   row.total_leads > 0
-    ? `${row.leads.toLocaleString()} of ${row.total_leads.toLocaleString()} called · ${Math.round(row.reach_rate * 100)}% reach`
+    ? `${row.leads.toLocaleString()} of ${row.total_leads.toLocaleString()} new leads called · ${Math.round(row.reach_rate * 100)}% reach`
     : null
+
+/**
+ * One Overview row. Total Leads and Leads Called are the window's new leads and those of them called, from the
+ * CRM cohort funnel (windowLeadReach): the figures Sales Coach chat (get_lead_reach) and Bird's Eye give. They
+ * used to be Hot Prospector's whole lead pool, all time, against the leads called in the window (QA5: Aura's
+ * "53 of 610 called · 9% reach" for a week with 23 new leads, 18 of them called).
+ */
+export function toOverviewRow(g, datePreset) {
+  const cs = g.hotprospector?.call_stats || {}
+  const daily = windowCallTotals(g.hotprospector?.daily_calls, datePreset)
+  const { newLeads, called, reach } = windowLeadReach(g)
+  return {
+    id: g.id,
+    name: g.name || "Unnamed Client",
+    ghl_location_id: g.ghl_location_id,
+    total_leads: newLeads,
+    leads: called,
+    reach_rate: reach ?? 0,
+    // Calls per day inside the window, for the row's sparkline — the
+    // same days total_calls sums, so the curve and the figure agree.
+    trend: windowCallSeries(g.hotprospector?.daily_calls, datePreset),
+    total_calls: daily.calls,
+    inbound: daily.inbound,
+    outbound: daily.outbound,
+    transfers: cs.transfers ?? 0,
+    talk_time: daily.talk,
+    original: g,
+  }
+}
 
 const TREND_CELL = (_v, row) => <Sparkline values={row.trend} label={`${row.name} calls`} />
 
@@ -1302,36 +1331,10 @@ export function CallCentreContent({
   // sums, rather than hotprospector.call_stats: that preset cache only
   // refreshes once a day per location (hp-tick's cron cadence) so it can run
   // stale against current storage, and drifted from the chart's own totals
-  // for exactly that reason. leads/transfers stay on call_stats — see
-  // saleshub-totals.js's file header for why those two don't move.
+  // for exactly that reason. transfers stay on call_stats; total_leads and
+  // leads are the window's new leads and those called (toOverviewRow).
   const overviewRows = useMemo(
-    () =>
-      (clientGroups || []).map((g) => {
-        const cs = g.hotprospector?.call_stats || {}
-        const daily = windowCallTotals(g.hotprospector?.daily_calls, datePreset)
-        const totalLeads = g.hotprospector?.metrics?.total_leads ?? 0
-        const leads = cs.leads_with_calls ?? 0
-        return {
-          id: g.id,
-          name: g.name || "Unnamed Client",
-          ghl_location_id: g.ghl_location_id,
-          // Windowed "leads" = leads contacted in the period. HP leads have no
-          // creation date, so call activity is the only windowable lead metric;
-          // total_leads (full pool) is the same across presets by design.
-          total_leads: totalLeads,
-          leads,
-          reach_rate: totalLeads > 0 ? leads / totalLeads : 0,
-          // Calls per day inside the window, for the row's sparkline — the
-          // same days total_calls sums, so the curve and the figure agree.
-          trend: windowCallSeries(g.hotprospector?.daily_calls, datePreset),
-          total_calls: daily.calls,
-          inbound: daily.inbound,
-          outbound: daily.outbound,
-          transfers: cs.transfers ?? 0,
-          talk_time: daily.talk,
-          original: g,
-        }
-      }),
+    () => (clientGroups || []).map((g) => toOverviewRow(g, datePreset)),
     [clientGroups, datePreset],
   )
 

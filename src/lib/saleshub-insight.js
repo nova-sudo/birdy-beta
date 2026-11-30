@@ -14,7 +14,7 @@
 
 import { groupHasCallCentre } from "./call-centre-availability";
 import { plural } from "./plural";
-import { agencyCallGroups, sumCallStats, windowCallTotals } from "./saleshub-totals";
+import { agencyCallGroups, sumCallStats, windowCallTotals, windowLeadReach } from "./saleshub-totals";
 
 const plain = (text) => ({ text, strong: false });
 const strong = (text) => ({ text, strong: true });
@@ -78,10 +78,11 @@ export function buildSalesInsight(totals, { notCounted = null, counts = null } =
   return parts;
 }
 
-// A client needs a pool this size before its reach rate means anything: at
-// ten leads, one call moves it by ten points.
-const REACH_MIN_LEADS = 50;
-const REACH_WARN_BELOW = 0.25;
+// Reach is the window's new leads that got a call, the cohort funnel's (windowLeadReach), warned on by the
+// daily call check's rule (ai/suggestions/call_findings.py low_reach): under 50% with 10+ new leads. Below
+// ten, one call moves it by more than ten points.
+const REACH_MIN_LEADS = 10;
+const REACH_WARN_BELOW = 0.5;
 const TRANSFER_EXCESS_MULTIPLE = 1.25;
 // Below this, inbound is a rounding error on an outbound operation and not
 // worth a line; at or above it, the dialler is not the only thing ringing.
@@ -118,10 +119,11 @@ function clientRows(clientGroups, selectedClientGroup, datePreset) {
   return scoped.map((g) => {
     const hp = g.hotprospector ?? {};
     const daily = windowCallTotals(hp.daily_calls, datePreset);
+    const { newLeads, called } = windowLeadReach(g);
     return {
       name: g.name || "Unnamed client",
-      totalLeads: hp.metrics?.total_leads ?? 0,
-      leadsCalled: hp.call_stats?.leads_with_calls ?? 0,
+      newLeads,
+      leadsCalled: called,
       calls: daily.calls,
     };
   });
@@ -145,10 +147,10 @@ export function buildSalesFindings(clientGroups, selectedClientGroup = "all", da
   const rows = clientRows(clientGroups, selectedClientGroup, datePreset);
   const findings = [];
 
-  // Reach: the client leaving the largest share of a real pool untouched.
+  // Reach: the client leaving the largest share of the window's new leads uncalled.
   const reachable = rows
-    .filter((r) => r.totalLeads >= REACH_MIN_LEADS)
-    .map((r) => ({ ...r, reach: r.leadsCalled / r.totalLeads }))
+    .filter((r) => r.newLeads >= REACH_MIN_LEADS)
+    .map((r) => ({ ...r, reach: r.leadsCalled / r.newLeads }))
     .sort((a, b) => a.reach - b.reach);
   const weakest = reachable[0];
   if (weakest && weakest.reach < REACH_WARN_BELOW) {
@@ -158,15 +160,15 @@ export function buildSalesFindings(clientGroups, selectedClientGroup = "all", da
         strong(weakest.name),
         plain(" reached only "),
         strong(pct(weakest.reach)),
-        // Hot Prospector's whole lead pool, not the window's new leads the Bird's Eye list ranks (QA S12).
-        plain(` of its ${plural(weakest.totalLeads, "lead", "leads", count)} in Hot Prospector`),
+        // The window's new leads, as the Bird's Eye list ranks them, never Hot Prospector's whole pool (QA5).
+        plain(` of its ${plural(weakest.newLeads, "new lead", "new leads", count)}`),
         // "The lowest in view" is a ranking; with one client in view there is
         // nothing it was ranked against.
         plain(
           reachable.length > 1
             ? counts
-              ? `: the lowest of the active clients with a call centre and ${REACH_MIN_LEADS}+ leads there.`
-              : `: the lowest of the ${count(reachable.length)} active clients with a call centre and ${REACH_MIN_LEADS}+ leads there.`
+              ? `: the lowest of the active clients with a call centre and ${REACH_MIN_LEADS}+ new leads.`
+              : `: the lowest of the ${count(reachable.length)} active clients with a call centre and ${REACH_MIN_LEADS}+ new leads.`
             : "."
         ),
       ],
