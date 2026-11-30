@@ -27,6 +27,6 @@ describe("sales-hub copy never says '1 new leads' (QA round 3, F2)", () => {
 
   it("in the Sales Hub briefing", () => {
     const text = buildSalesInsight({ calls: 1, called: 1, outbound: 1, inbound: 0, clients: 2 }).map((p) => p.text).join("")
-    expect(text).toBe("Your call centres placed 1 call to 1 lead across 2 active clients this period: 1 outbound.")
+    expect(text).toBe("Your call centres placed 1 call to 1 lead across 2 active clients with a call centre this period: 1 outbound.")
   })
 })
