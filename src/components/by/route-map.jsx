@@ -65,6 +65,24 @@ function Pulse({ className }) {
   return <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full bg-by-accent motion-safe:animate-[by-pulse_1.2s_ease-in-out_infinite]", className)} />;
 }
 
+/**
+ * A box's accessible name, spelled out. Computed from the button's contents it read the mascot's
+ * glyphs ("? ! z z z Birdy…") and said the status twice (", Done Done") when the line was the
+ * status itself (QA round 4, F5).
+ */
+export function stepAccessibleName(step) {
+  const { info } = step;
+  const status = stepStatusLabel(step.status);
+  const line = stepLine(step);
+  const parts = [info?.name ?? "Agent"];
+  if (line && line.trim().toLowerCase() !== status.toLowerCase()) parts.push(line);
+  parts.push(status);
+  if (info?.kind === "sub" && info.parentName) parts.push(`sub-agent of ${info.parentName}`);
+  if (info?.kind === "helper" && info.parentName) parts.push(`one-off helper of ${info.parentName}`);
+  if (info?.kind === "slack" && info.parentName) parts.push(`${info.parentName}’s work in Slack`);
+  return parts.join(", ");
+}
+
 function Node({ step, selected, live, onSelect, stacked }) {
   const { info } = step;
   const tint = (ROLE[info.role] ?? ROLE.neutral).tint;
@@ -75,6 +93,7 @@ function Node({ step, selected, live, onSelect, stacked }) {
     <button
       type="button"
       data-route-step={step.id}
+      aria-label={stepAccessibleName(step)}
       aria-pressed={selected}
       onClick={() => onSelect?.(selected ? null : step.id)}
       className={cn(
@@ -110,12 +129,6 @@ function Node({ step, selected, live, onSelect, stacked }) {
             {line}
           </span>
         )}
-        <span className="sr-only">
-          {`, ${stepStatusLabel(step.status)}`}
-          {info.kind === "sub" && info.parentName ? `, sub-agent of ${info.parentName}` : ""}
-          {info.kind === "helper" && info.parentName ? `, one-off helper of ${info.parentName}` : ""}
-          {info.kind === "slack" && info.parentName ? `, ${info.parentName}’s work in Slack` : ""}
-        </span>
       </span>
     </button>
   );

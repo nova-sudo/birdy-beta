@@ -21,7 +21,7 @@ describe("Slack on the route map (2A)", () => {
     const boxes = within(group).getAllByRole("button")
     expect(boxes).toHaveLength(2)
     expect(boxes[0]).toHaveTextContent("Picked CPL, leads, spend")
-    expect(boxes[1]).toHaveAccessibleName(/^Slack\s*Building the preview…\s*, Working, Birdy’s work in Slack$/)
+    expect(boxes[1]).toHaveAccessibleName(/^Slack, Building the preview…, Working, Birdy’s work in Slack$/)
     // The Slack box is the one highlighted, not the agent.
     expect(boxes[1].className).toMatch(/bg-by-sunken/)
     expect(boxes[0].className).not.toMatch(/bg-by-ops-bg/)
@@ -41,9 +41,9 @@ describe("Slack on the route map (2A)", () => {
     render(<RouteMap route={route} />)
     const boxes = within(screen.getByRole("group", { name: "Agents in this reply" })).getAllByRole("button")
     expect(boxes).toHaveLength(3)
-    expect(boxes[0]).toHaveAccessibleName(/^Birdy\s*Asked Marketing Guru/)
-    expect(boxes[1]).toHaveAccessibleName(/^Marketing Guru\s*Picked campaign metrics/)
-    expect(boxes[2]).toHaveAccessibleName(/^Slack\s*Checking channels…\s*, Working, Marketing Guru’s work in Slack$/)
+    expect(boxes[0]).toHaveAccessibleName(/^Birdy, Asked Marketing Guru/)
+    expect(boxes[1]).toHaveAccessibleName(/^Marketing Guru, Picked campaign metrics/)
+    expect(boxes[2]).toHaveAccessibleName(/^Slack, Checking channels…, Working, Marketing Guru’s work in Slack$/)
     expect(screen.getByText("Marketing Guru is checking channels in Slack")).toBeInTheDocument()
   })
 
@@ -83,7 +83,7 @@ describe("Slack on the route map (2A)", () => {
     const { container } = render(<RouteMap route={route} layout="stacked" />)
     expect(container.firstChild).toHaveAttribute("data-layout", "stacked")
     expect(within(screen.getByRole("group", { name: "Agents in this reply" })).getAllByRole("button")).toHaveLength(2)
-    expect(screen.getByRole("button", { name: /^Slack\s*Slack reports/ })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /^Slack, Slack reports/ })).toBeInTheDocument()
   })
 
   it("an agent that never touched Slack has no Slack stop", () => {

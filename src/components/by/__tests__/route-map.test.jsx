@@ -24,9 +24,9 @@ describe("RouteMap", () => {
     const group = screen.getByRole("group", { name: "Agents in this reply" })
     expect(within(group).getAllByRole("button")).toHaveLength(3)
     // The mascot is decorative, so its glyphs stay out of the names.
-    within(group).getByRole("button", { name: /^Sales Coach\s*212 calls checked\s*, Done$/ })
-    within(group).getByRole("button", { name: /^Birdy\s*Chose Marketing Guru\s*, Done$/ })
-    within(group).getByRole("button", { name: /^Marketing Guru\s*6 campaigns checked\s*, Done$/ })
+    within(group).getByRole("button", { name: /^Sales Coach, 212 calls checked, Done$/ })
+    within(group).getByRole("button", { name: /^Birdy, Chose Marketing Guru, Done$/ })
+    within(group).getByRole("button", { name: /^Marketing Guru, 6 campaigns checked, Done$/ })
     expect(screen.getByText("Answer came back to Sales Coach")).toBeInTheDocument()
     expect(screen.getByText("34s · 18 credits")).toBeInTheDocument()
     // Birdy only ever appears in its round frame.
