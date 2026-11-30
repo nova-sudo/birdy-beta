@@ -3,12 +3,22 @@ import {
   backendCallCounts, backendNotCounted, callCentreScopeNote, notCountedCallClients, notCountedLine, overviewCountLine,
 } from "../saleshub-totals"
 import { buildSalesFindings, buildSalesInsight } from "../saleshub-insight"
+import { presetToDateRange } from "../date-utils"
 
 // QA round 5, F1: Bird's Eye said "across 19 active clients with a call centre" and "the 20 active clients with a
 // call centre and 50+ leads" on one card; the Dashboard said "18 of 20" or "19 of 20"; "12 active clients have no
 // call centre linked" against 13 from the API. The backend now sends the counts (B1) and every surface copies them.
 
-beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date("2026-11-30T09:00:00Z")) })
+const NOW = new Date("2026-11-30T09:00:00Z")
+beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW) })
+
+// A day inside "last 7 days" as the pinned clock sees it, worked out rather than typed in.
+const IN_WINDOW = (() => {
+  vi.useFakeTimers(); vi.setSystemTime(NOW)
+  const day = presetToDateRange("last_7d").end_date
+  vi.useRealTimers()
+  return day
+})()
 afterEach(() => vi.useRealTimers())
 
 const META = {
@@ -25,11 +35,11 @@ const group = (id, name, extra = {}) => ({
 })
 // Only two groups on the page, so any figure of 20 / 19 / 13 below can only have come from the backend.
 const GROUPS = [
-  group("a", "Aura", { hotprospector: { metrics: { total_leads: 4000 }, call_stats: { leads_with_calls: 40 }, daily_calls: [{ date: "2026-11-27", calls: 255 }] },
+  group("a", "Aura", { hotprospector: { metrics: { total_leads: 4000 }, call_stats: { leads_with_calls: 40 }, daily_calls: [{ date: IN_WINDOW, calls: 255 }] },
     gohighlevel: { metrics: { funnel: { leads: 400, called: 40 } } } }),
-  group("b", "Bodi", { hotprospector: { metrics: { total_leads: 3000 }, call_stats: { leads_with_calls: 200 }, daily_calls: [{ date: "2026-11-27", calls: 100 }] },
+  group("b", "Bodi", { hotprospector: { metrics: { total_leads: 3000 }, call_stats: { leads_with_calls: 200 }, daily_calls: [{ date: IN_WINDOW, calls: 100 }] },
     gohighlevel: { metrics: { funnel: { leads: 300, called: 200 } } } }),
-  { id: "c", name: "Beaulea Clinic", client_status: "Inactive", call_log_provider: "hotprospector", call_centre: linked, hotprospector: { daily_calls: [{ date: "2026-11-27", calls: 1 }] } },
+  { id: "c", name: "Beaulea Clinic", client_status: "Inactive", call_log_provider: "hotprospector", call_centre: linked, hotprospector: { daily_calls: [{ date: IN_WINDOW, calls: 1 }] } },
 ]
 const text = (parts) => parts.map((p) => p.text).join("")
 

@@ -24,7 +24,7 @@ import { Disclosure, Table, TableBody, TableHead, Td, Th, Tr } from "@/component
 import { Sparkline } from "@/components/ui/sparkline"
 import { scopeHasCallCentre, groupsWithoutCallCentre } from "@/lib/call-centre-availability"
 import { CallCentreUnavailable } from "@/components/callcenter/CallCentreUnavailable"
-import { hpIcon as HP } from "@/lib/icons"
+import { ghlIcon as GHL, hpIcon as HP } from "@/lib/icons"
 import {
   CALLS_FETCH_MULTIPLIER,
   MIN_CALLS_TO_FETCH,
@@ -655,13 +655,14 @@ export function toOverviewRow(g, datePreset) {
 
 const TREND_CELL = (_v, row) => <Sparkline values={row.trend} label={`${row.name} calls`} />
 
-const OVERVIEW_COLUMNS = [
+export const OVERVIEW_COLUMNS = [
   { id: "name", label: "Client", sortable: true, sub: REACH_SUB },
   // Not sortable: an array has no order, and the figures it summarises are
   // sortable in the columns beside it.
   { id: "trend", label: "Trend", sortable: false, align: "left", icons: HP, cell: TREND_CELL },
-  { id: "total_leads", label: "Total Leads", sortable: true, icons: HP },
-  { id: "leads", label: "Leads Called", sortable: true, icons: HP },
+  // The window's new leads and those of them called, from the CRM cohort funnel (toOverviewRow), so GHL's icon.
+  { id: "total_leads", label: "New leads", sortable: true, icons: GHL },
+  { id: "leads", label: "New leads called", sortable: true, icons: GHL },
   { id: "total_calls", label: "Total Calls", sortable: true, icons: HP },
   { id: "inbound", label: "Inbound", sortable: true, icons: HP },
   { id: "outbound", label: "Outbound", sortable: true, icons: HP },

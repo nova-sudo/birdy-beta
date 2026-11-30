@@ -61,3 +61,19 @@ describe("the Dashboard's Overview row", () => {
     expect(row.inbound).toBe(12)
   })
 })
+
+describe("the two lead-called meanings are labelled apart", () => {
+  it("names the table's lead columns as new leads, from the CRM", async () => {
+    const { OVERVIEW_COLUMNS } = await import("../CallCentreContent")
+    const { ghlIcon, hpIcon } = await import("@/lib/icons")
+    const col = (id) => OVERVIEW_COLUMNS.find((c) => c.id === id)
+    expect(col("total_leads")).toMatchObject({ label: "New leads", icons: ghlIcon })
+    expect(col("leads")).toMatchObject({ label: "New leads called", icons: ghlIcon })
+    expect(col("total_calls").icons).toBe(hpIcon)
+  })
+
+  it("labels the hero's Hot Prospector figure as leads of any age", async () => {
+    const { KPI_PRESENTATION } = await import("@/app/Sales-Hub/presentation")
+    expect(KPI_PRESENTATION.find((t) => t.key === "called").label).toBe("Leads called (any age)")
+  })
+})

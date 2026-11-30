@@ -21,7 +21,9 @@
 
 /** The five figures, in order; every one has a curve to show. */
 export const KPI_PRESENTATION = [
-  { key: "called", label: "Leads called", tone: "primary", chartKey: "called" },
+  // Hot Prospector's distinct leads called in the window, whenever they came in: "any age" sets it apart from
+  // the Dashboard's "New leads called" (the window's new leads only), so 53 beside 18 is not a contradiction.
+  { key: "called", label: "Leads called (any age)", tone: "primary", chartKey: "called" },
   { key: "calls", label: "Total calls", tone: "info", chartKey: "calls" },
   { key: "inbound", label: "Inbound", tone: "success", chartKey: "inbound" },
   { key: "outbound", label: "Outbound", tone: "amber", chartKey: "outbound" },
