@@ -4,6 +4,7 @@ import { createContext, useContext, useMemo } from "react";
 import useSWR from "swr";
 import { optionalFetcher } from "@/lib/fetcher";
 import { queryKeys } from "@/lib/query-keys";
+import { periodEnd } from "@/lib/plan-billing";
 
 // ── Context ─────────────────────────────────────────────────────────────────
 // Mounted only inside the authed app shell (see layout.jsx), so it never fires
@@ -73,6 +74,7 @@ export function useCredits() {
     blocked: enforced && isOut,
     rateMode: status?.rate_mode ?? "byok",
     planId: status?.plan_id ?? "free",
-    currentPeriodEnd: status?.current_period_end ?? null,
+    // A period end already past is one the backend never rolled forward: not shown (QA round 4, F6).
+    currentPeriodEnd: periodEnd(status),
   };
 }

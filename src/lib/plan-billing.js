@@ -71,10 +71,24 @@ export function dateLabel(iso) {
   return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
+/**
+ * The billing period's end, or null when there is none or it is already past. The backend can hold
+ * a period end it never rolled forward (2026-10-04 on 30 Nov): a renewal date in the past is wrong
+ * either way, so it is not shown (QA round 4, F6).
+ */
+export function periodEnd(status, now = new Date()) {
+  const iso = status?.current_period_end;
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.getTime() < now.getTime() ? null : iso;
+}
+
 /** The plan card's line under its title: renewal or cancellation date; null without a plan. */
-export function periodLine(status) {
+export function periodLine(status, now = new Date()) {
   if (!status?.subscribed) return null;
-  const when = status.current_period_end ? dateLabel(status.current_period_end) : null;
+  const end = periodEnd(status, now);
+  const when = end ? dateLabel(end) : null;
   if (!when) return "Billed monthly";
   return `Billed monthly · ${status.cancel_at_period_end ? "ends" : "next bill"} ${when}`;
 }

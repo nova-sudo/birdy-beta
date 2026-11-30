@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest"
 import {
-  allowanceLeft, BILLING_HREF, creditBreakdown, creditsState, currentPlan, overPlanCredits, nextPlan, offeredPacks, periodLine, planAction, railCredits, slotGrid, withoutParam,
+  allowanceLeft, BILLING_HREF, creditBreakdown, creditsState, currentPlan, overPlanCredits, nextPlan, offeredPacks, periodEnd, periodLine, planAction, railCredits, slotGrid, withoutParam,
 } from "../plan-billing"
 
 const PLANS = [{ id: "starter" }, { id: "growth" }, { id: "scale" }]
@@ -44,8 +44,8 @@ describe("slotGrid", () => {
 describe("period and credits", () => {
   it("writes the billing line", () => {
     expect(periodLine({ subscribed: false })).toBeNull()
-    expect(periodLine({ subscribed: true, current_period_end: "2026-12-04T00:00:00Z" })).toBe("Billed monthly · next bill 4 Dec 2026")
-    expect(periodLine({ subscribed: true, cancel_at_period_end: true, current_period_end: "2026-12-04T00:00:00Z" })).toBe("Billed monthly · ends 4 Dec 2026")
+    expect(periodLine({ subscribed: true, current_period_end: "2026-12-04T00:00:00Z" }, NOV_30)).toBe("Billed monthly · next bill 4 Dec 2026")
+    expect(periodLine({ subscribed: true, cancel_at_period_end: true, current_period_end: "2026-12-04T00:00:00Z" }, NOV_30)).toBe("Billed monthly · ends 4 Dec 2026")
   })
 
   it("works out the share of allowance left", () => {
@@ -127,5 +127,22 @@ describe("creditsState", () => {
     expect(creditsState({ status: {}, allowance: 100, used: 100, balance: 30, topupBalance: 30, remainingAllowance: 0 }).state).toBe("topup")
     expect(creditsState({ status: {}, allowance: 100, used: 10, balance: 90 })).toBeNull()
     expect(creditsState({ status: null })).toBeNull()
+  })
+})
+
+const NOV_30 = new Date("2026-11-30T00:00:00Z")
+
+// QA round 4, F6: /api/credits/status said current_period_end 2026-10-04 on 30 Nov.
+describe("a billing period end already past", () => {
+  const stale = { subscribed: true, current_period_end: "2026-10-04T00:00:00Z" }
+  it("is hidden rather than shown as the next bill", () => {
+    expect(periodEnd(stale, NOV_30)).toBeNull()
+    expect(periodLine(stale, NOV_30)).toBe("Billed monthly")
+    expect(periodLine({ ...stale, cancel_at_period_end: true }, NOV_30)).toBe("Billed monthly")
+  })
+  it("a future one still shows", () => {
+    expect(periodEnd({ current_period_end: "2026-12-04T00:00:00Z" }, NOV_30)).toBe("2026-12-04T00:00:00Z")
+    expect(periodEnd({ current_period_end: "not a date" }, NOV_30)).toBeNull()
+    expect(periodEnd({}, NOV_30)).toBeNull()
   })
 })

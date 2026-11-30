@@ -9,7 +9,7 @@ import { AlertCircle, CreditCard, ExternalLink, Plus } from "lucide-react";
 import { Button, Card, Notice, Pill, Skeleton } from "@/components/by";
 import { PLANS, PLAN_ORDER } from "@/components/billing/plans";
 import {
-  EXTRA_CLIENT_PRICE, STATUS_TONE, STATUS_WORDS, currentPlan, dateLabel, nextPlan, periodLine, slotGrid,
+  EXTRA_CLIENT_PRICE, STATUS_TONE, STATUS_WORDS, currentPlan, dateLabel, nextPlan, periodEnd, periodLine, slotGrid,
 } from "@/lib/plan-billing";
 import { EXTRA_CLIENT_PLAN_ID } from "./use-billing";
 import { CardHeading } from "./plan-parts";
@@ -97,7 +97,7 @@ export function YourPlanCard({ billing, onCompare }) {
 
       {ending && (
         <Notice tone="warning" icon={<AlertCircle aria-hidden="true" />} className="mt-3.5" action={<Button size="sm" loading={billing.busy} onClick={billing.reactivate}>Keep my subscription</Button>}>
-          Your subscription ends {status.current_period_end ? dateLabel(status.current_period_end) : "at the end of this period"}.
+          Your subscription ends {periodEnd(status) ? dateLabel(periodEnd(status)) : "at the end of this period"}.
         </Notice>
       )}
 
@@ -128,7 +128,7 @@ export function YourPlanCard({ billing, onCompare }) {
           <p className="font-semibold text-by-text">Cancel your subscription?</p>
           <p className="mt-1">
             You keep {plan?.name ? `${plan.name} ` : ""}access until{" "}
-            <b className="font-semibold text-by-text">{status?.current_period_end ? dateLabel(status.current_period_end) : "the end of the current period"}</b>, and you’re not charged again.
+            <b className="font-semibold text-by-text">{periodEnd(status) ? dateLabel(periodEnd(status)) : "the end of the current period"}</b>, and you’re not charged again.
             After that your client groups stop refreshing. You can undo this any time before then.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
