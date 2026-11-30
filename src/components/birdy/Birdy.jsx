@@ -176,7 +176,7 @@ export default function Birdy({
       className={`birdy ${className}`}
       data-birdy-paused={paused ? "true" : undefined}
       viewBox="0 0 2048 2048"
-      // Never selectable or a pointer target: its hidden "?", "!" and "z z z" are SVG text, and a copied
+      // Never selectable or a pointer target. Its "?", "!" and "z z z" are paths now (QA round 5, F2); as SVG text a copied
       // chat reply picked them up (QA round 3, F7). aria-hidden keeps them from screen readers.
       focusable="false"
       style={{

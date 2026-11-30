@@ -13,9 +13,18 @@ describe("the mascot is never copied or read out (QA round 3, F7)", () => {
     expect(svg.style.userSelect).toBe("none")
     expect(svg.style.pointerEvents).toBe("none")
     expect(svg.closest("span")).toHaveClass("select-none")
-    // The glyphs are in the SVG but out of the accessible text.
-    expect(container.querySelectorAll("svg.birdy text").length).toBeGreaterThan(0)
     expect(screen.getByRole("heading", { name: "Marketing Guru" })).toBeInTheDocument()
+  })
+
+  it("draws its ? ! z z z glyphs as paths, so they are not page text at all (QA round 5, F2)", () => {
+    const { container } = render(<h2>Marketing Guru <BirdyAvatar size={24} /></h2>)
+    const svg = container.querySelector("svg.birdy")
+    expect(svg.querySelectorAll("text, tspan").length).toBe(0)
+    for (const part of ["q", "bang", "z1", "z2", "z3"]) {
+      expect(svg.querySelector(`path[data-p="${part}"]`)).not.toBeNull()
+    }
+    // Copy, get_page_text and reader mode read textContent: the heading carries no glyph.
+    expect(container.querySelector("h2").textContent.trim()).toBe("Marketing Guru")
   })
 
   it("keeps its glyphs unselectable in the stylesheet too", () => {
