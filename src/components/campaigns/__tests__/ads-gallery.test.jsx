@@ -1,7 +1,8 @@
-import { describe, it, expect, vi } from "vitest"
-import { render, screen, fireEvent, within } from "@testing-library/react"
+import { afterEach, describe, it, expect, vi } from "vitest"
+import { act, render, screen, fireEvent, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import AdsGallery, { AdsViewSwitch } from "@/components/campaigns/AdsGallery"
+import { GALLERY_PAGE_SIZE, IMAGE_CONCURRENCY, createLoadQueue } from "@/components/campaigns/gallery-loading"
 
 // The columns arrive exactly as MarketingContent's tableColumns: ordered,
 // visible-only, name first, each with a render closure.
@@ -114,5 +115,120 @@ describe("AdsViewSwitch", () => {
     expect(screen.getByRole("radio", { name: "Table view" })).toHaveAttribute("aria-checked", "true")
     await user.click(screen.getByRole("radio", { name: "Gallery view" }))
     expect(onChange).toHaveBeenCalledWith("gallery")
+  })
+})
+
+// ── Paging and image loading (QA5: the gallery froze on a 2,155-ad agency) ──
+
+const manyRows = (n, extra = {}) =>
+  Array.from({ length: n }, (_, i) => ({
+    id: `ad${i}`, name: `Ad ${i}`, status: "active", spend: n - i, cpl: 1, clicks: 1,
+    creative_image: `https://cdn.example/${i}.jpg`, ...extra,
+  }))
+
+// A controllable IntersectionObserver: `fire(target)` reports that element as
+// near the viewport, `fireAll()` every observed element.
+function installIntersectionObserver() {
+  const observers = new Set()
+  class FakeIO {
+    constructor(cb) { this.cb = cb; this.els = new Set(); observers.add(this) }
+    observe(el) { this.els.add(el) }
+    unobserve(el) { this.els.delete(el) }
+    disconnect() { this.els.clear(); observers.delete(this) }
+  }
+  vi.stubGlobal("IntersectionObserver", FakeIO)
+  const fire = (match) => act(() => {
+    for (const o of [...observers]) {
+      const hits = [...o.els].filter(match)
+      if (hits.length) o.cb(hits.map(target => ({ target, isIntersecting: true })))
+    }
+  })
+  return {
+    fireCards: () => fire(el => el.dataset?.testid === "ad-card"),
+    fireSentinel: () => fire(el => el.dataset?.testid !== "ad-card"),
+  }
+}
+
+describe("AdsGallery paging", () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it("renders only the first page of cards, however many ads there are", () => {
+    render(<AdsGallery rows={manyRows(2155)} columns={COLUMNS} />)
+    expect(screen.getAllByTestId("ad-card")).toHaveLength(GALLERY_PAGE_SIZE)
+    expect(screen.getByText(`Showing 24 of ${(2155).toLocaleString()} ads`)).toBeInTheDocument()
+  })
+
+  it("adds a page per Load more and drops the button at the end", async () => {
+    const user = userEvent.setup()
+    render(<AdsGallery rows={manyRows(60)} columns={COLUMNS} />)
+    await user.click(screen.getByRole("button", { name: "Load more" }))
+    expect(screen.getAllByTestId("ad-card")).toHaveLength(48)
+    await user.click(screen.getByRole("button", { name: "Load more" }))
+    expect(screen.getAllByTestId("ad-card")).toHaveLength(60)
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull()
+    expect(screen.getByText("Showing 60 of 60 ads")).toBeInTheDocument()
+  })
+
+  it("loads the next page when the footer scrolls near view", () => {
+    const io = installIntersectionObserver()
+    render(<AdsGallery rows={manyRows(60)} columns={COLUMNS} />)
+    expect(screen.getAllByTestId("ad-card")).toHaveLength(24)
+    io.fireSentinel()
+    expect(screen.getAllByTestId("ad-card")).toHaveLength(48)
+    io.fireSentinel()
+    expect(screen.getAllByTestId("ad-card")).toHaveLength(60)
+  })
+
+  it("starts again from the first page when the ads change", async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<AdsGallery rows={manyRows(60)} columns={COLUMNS} />)
+    await user.click(screen.getByRole("button", { name: "Load more" }))
+    expect(screen.getAllByTestId("ad-card")).toHaveLength(48)
+    // Same ads, new array (MarketingContent rebuilds it every render): keep the page.
+    rerender(<AdsGallery rows={manyRows(60)} columns={COLUMNS} />)
+    expect(screen.getAllByTestId("ad-card")).toHaveLength(48)
+    // A different set (search, filter, date range): back to the first page.
+    rerender(<AdsGallery rows={manyRows(50)} columns={COLUMNS} />)
+    expect(screen.getAllByTestId("ad-card")).toHaveLength(24)
+  })
+
+  it("requests no image until its card is near the viewport", () => {
+    const io = installIntersectionObserver()
+    render(<AdsGallery rows={manyRows(30)} columns={COLUMNS} />)
+    expect(screen.queryAllByRole("img")).toHaveLength(0)
+    io.fireCards()
+    expect(screen.queryAllByRole("img").length).toBeGreaterThan(0)
+  })
+
+  it("keeps at most IMAGE_CONCURRENCY images loading, starting the next as one finishes", () => {
+    const io = installIntersectionObserver()
+    render(<AdsGallery rows={manyRows(30)} columns={COLUMNS} />)
+    io.fireCards()
+    let imgs = screen.getAllByRole("img")
+    expect(imgs).toHaveLength(IMAGE_CONCURRENCY)
+    fireEvent.load(imgs[0])
+    fireEvent.error(imgs[1])
+    imgs = screen.getAllByRole("img")
+    // One loaded (stays), one failed (back to the placeholder), two new started.
+    expect(imgs).toHaveLength(IMAGE_CONCURRENCY + 1)
+  })
+})
+
+describe("createLoadQueue", () => {
+  it("runs up to the limit, queues the rest in order, and drops cancelled waiters", () => {
+    const q = createLoadQueue(2)
+    const started = []
+    const r1 = q.acquire(() => started.push(1))
+    q.acquire(() => started.push(2))
+    const c3 = q.acquire(() => started.push(3))
+    q.acquire(() => started.push(4))
+    expect(started).toEqual([1, 2])
+    expect(q.waiting).toBe(2)
+    c3()
+    r1()
+    expect(started).toEqual([1, 2, 4])
+    expect(q.running).toBe(2)
+    r1() // releasing twice is a no-op
+    expect(q.running).toBe(2)
   })
 })
