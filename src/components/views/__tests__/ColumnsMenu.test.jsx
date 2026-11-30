@@ -368,13 +368,17 @@ describe("views come first", () => {
     expect(screen.queryByRole("button", { name: /columns/i })).not.toBeInTheDocument()
   })
 
-  it("lists the views above the columns, which sit under their own heading", async () => {
+  it("keeps two columns: views and saving on the left, the column list on the right", async () => {
     await open({ views: makeViews({ views: [view("a", "Mine")] }) })
     const dialog = screen.getByRole("dialog", { name: "Views and columns" })
-    const text = dialog.textContent
-    expect(text.indexOf("Views")).toBeLessThan(text.indexOf("Columns in this view"))
-    expect(text.indexOf("Mine")).toBeLessThan(text.indexOf("Columns in this view"))
-    expect(text.indexOf("Update view")).toBeLessThan(text.indexOf("Columns in this view"))
+    const list = within(dialog).getByRole("list", { name: "Saved views" })
+    const rail = list.parentElement
+    expect(rail.className).toMatch(/w-\[160px\]/)
+    expect(within(rail).getByText("Mine")).toBeInTheDocument()
+    expect(within(rail).getByRole("button", { name: /update view/i })).toBeInTheDocument()
+    expect(within(rail).getByRole("button", { name: /save as new view/i })).toBeInTheDocument()
+    // The columns sit beside the rail, not under it.
+    expect(rail.nextElementSibling).toContainElement(within(dialog).getByText("Metric name"))
   })
 
   it("marks the current view and names it on the button", async () => {
