@@ -20,6 +20,7 @@ import {
   TrendChart,
 } from "@/components/portfolio";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ClientHistoryBook } from "@/components/clients/ClientHistoryBook";
 import { useDashboardControls } from "@/components/dashboard-controls";
 import { diagnoseFunnel } from "@/lib/portfolio-metrics";
 import {
@@ -366,7 +367,16 @@ export function PortfolioDashboard({ clientId = null, onClientName, showRail = t
             </StaggerItem>
 
             <StaggerItem className="mb-[18px] flex gap-[18px]">
-              <PdCard
+{/* One client: a ranking of clients has nothing to rank, so its
+                  history book takes the place — what happened to it, and notes. */}
+              {clientId ? (
+                <ClientHistoryBook
+                  className="flex min-w-0 flex-[0.85] flex-col [&>div]:flex-1"
+                  clientId={clientId}
+                  clientName={clientName}
+                />
+              ) : (
+                            <PdCard
                 className="min-w-0 flex-[0.85]"
                 title="Top performing clients"
                 action={
@@ -386,6 +396,7 @@ export function PortfolioDashboard({ clientId = null, onClientName, showRail = t
                   emptyMessage={`No client has ${activeTopMetric.toLowerCase()} data in this window`}
                 />
               </PdCard>
+              )}
 
               <PdCard
                 className="min-w-0 flex-[1.45]"

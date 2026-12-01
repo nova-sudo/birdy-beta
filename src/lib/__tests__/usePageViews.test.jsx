@@ -11,7 +11,7 @@ const apiRequest = vi.fn()
 vi.mock("@/lib/api", () => ({ apiRequest: (...args) => apiRequest(...args) }))
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
-const { usePageViews } = await import("@/lib/usePageViews")
+const { usePageViews, clearPageViewsCache } = await import("@/lib/usePageViews")
 
 const ok = (body) => ({ ok: true, status: 200, json: async () => body })
 const fail = (status, detail) => ({
@@ -39,6 +39,21 @@ beforeEach(() => {
 })
 
 describe("loading", () => {
+  it("opens on the views kept from the last visit, before the server answers", async () => {
+    seed({ views: [view("a", "Alpha", { visibleColumns: ["spend"] })], default_view_id: "a" })
+    const first = renderHook(() => usePageViews("clients"))
+    await waitFor(() => expect(first.result.current.loaded).toBe(true))
+    first.unmount()
+
+    // A reload: memory is gone, the browser still has the views.
+    clearPageViewsCache()
+    apiRequest.mockReturnValueOnce(new Promise(() => {}))
+    const onApply = vi.fn()
+    const second = renderHook(() => usePageViews("clients", { onApply }))
+    expect(second.result.current.loaded).toBe(true)
+    expect(onApply).toHaveBeenCalledWith({ visibleColumns: ["spend"] })
+  })
+
   it("has a revisited page's views before the first paint, and applies its default then", async () => {
     seed({ views: [view("a", "Alpha", { visibleColumns: ["spend"] })], default_view_id: "a" })
     const first = renderHook(() => usePageViews("clients"))

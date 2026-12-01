@@ -235,6 +235,23 @@ describe("Portfolio Dashboard", () => {
     expect(screen.queryByText("Raise daily budget")).toBeNull();
   });
 
+  it("shows one client's history book where the portfolio ranks its clients", async () => {
+    render(
+      <DashboardControlsProvider>
+        <PortfolioDashboardPage clientId="b" />
+      </DashboardControlsProvider>
+    );
+    await waitFor(() => expect(screen.getByText("Total ad spend")).toBeInTheDocument());
+    expect(screen.queryByText("Top performing clients")).toBeNull();
+    expect(await screen.findByText(/History book/i)).toBeInTheDocument();
+  });
+
+  it("keeps the client ranking on the whole portfolio", async () => {
+    await renderPage();
+    expect(screen.getByText("Top performing clients")).toBeInTheDocument();
+    expect(screen.queryByText(/History book/i)).toBeNull();
+  });
+
   it("rolls the portfolio up from real client groups", async () => {
     await renderPage();
 

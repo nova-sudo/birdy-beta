@@ -35,6 +35,7 @@ import { ClientTargetsForm } from "@/components/clients/ClientTargetsForm"
 import { DiagnosticsFunnel } from "@/components/clients/DiagnosticsFunnel"
 import { LandingFunnel } from "@/components/attribution/LandingFunnel"
 import { HistoryBook } from "@/components/clients/HistoryBook"
+import { useClientNotes } from "@/lib/useClientNotes"
 import { ClientTrendChart } from "@/components/clients/ClientTrendChart"
 import { InsightCard, PageTabs, SidePanel, UnderlineTabs } from "@/components/portfolio"
 import { buildClientInsight, clientInsightPrompt } from "@/lib/client-insight"
@@ -117,52 +118,12 @@ export default function ClientDetailsPage() {
   )
 
   // ── History book: hand-written notes, alongside the generated activity ────
-  const [notes, setNotes] = useState([])
-  const [notesLoading, setNotesLoading] = useState(true)
-
-  useEffect(() => {
-    if (!clientId) return
-    let cancelled = false
-    apiRequest(`/api/client-groups/${clientId}/notes`)
-      .then(async (res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        const data = await res.json()
-        if (!cancelled) setNotes(data.notes || [])
-      })
-      .catch((err) => console.warn("[client] Could not load notes:", err))
-      .finally(() => { if (!cancelled) setNotesLoading(false) })
-    return () => { cancelled = true }
-  }, [clientId])
-
-  const handleAddNote = async (body) => {
-    try {
-      const res = await apiRequest(`/api/client-groups/${clientId}/notes`, {
-        method: "POST",
-        body: JSON.stringify({ body }),
-      })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const note = await res.json()
-      setNotes((prev) => [note, ...prev])   // newest first, as the API returns them
-      return true
-    } catch (err) {
-      console.error("[client] Could not save note:", err)
-      return false
-    }
-  }
-
-  const handleDeleteNote = async (noteId) => {
-    try {
-      const res = await apiRequest(
-        `/api/client-groups/${clientId}/notes/${noteId}`, { method: "DELETE" }
-      )
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      setNotes((prev) => prev.filter((n) => n.id !== noteId))
-      return true
-    } catch (err) {
-      console.error("[client] Could not delete note:", err)
-      return false
-    }
-  }
+  const {
+    notes,
+    loading: notesLoading,
+    addNote: handleAddNote,
+    deleteNote: handleDeleteNote,
+  } = useClientNotes(clientId)
 
   // ── Shared date preset for Marketing & Leads tabs ──────────────────────────
   const {

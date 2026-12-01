@@ -7,7 +7,8 @@
 // pages' views come back in one small object under a single key, so SWR holds
 // exactly one of them and a save just tells it what changed.
 
-import { useCallback, useEffect, useRef } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { readStoredViews, storeViews } from "@/lib/views-storage"
 import useSWR from "swr"
 import { toast } from "sonner"
 import { apiRequest } from "@/lib/api"
@@ -22,13 +23,26 @@ export function useColumnViews(page) {
     optionalFetcher
   )
 
-  const savedColumns = views?.[page] ?? null
+  // The last answer, kept in the browser (lib/views-storage): until the server
+  // answers, a page opens on the columns it had last time rather than the
+  // defaults. Read before paint, not during render, so the server-rendered
+  // HTML and the first client render agree.
+  const [stored, setStored] = useState(undefined)
+  useLayoutEffect(() => {
+    setStored(readStoredViews("columns"))
+  }, [])
+  useEffect(() => {
+    if (views !== undefined) storeViews("columns", views)
+  }, [views])
+
+  const known = views !== undefined ? views : stored ?? undefined
+  const savedColumns = known?.[page] ?? null
   // Settled once there is an answer, even if a revalidation is still running
   // behind it — pages hold off rendering columns until this flips, so tying it
   // to "no request in flight" would stall them on every background refresh.
   // A failed request settles it too: tables wait on this before drawing rows,
   // and must not sit on their skeleton because the saved layout is unreachable.
-  const viewsLoaded = views !== undefined || error !== undefined || !isLoading
+  const viewsLoaded = known !== undefined || error !== undefined || !isLoading
 
   const saveView = useCallback(
     async (columns) => {

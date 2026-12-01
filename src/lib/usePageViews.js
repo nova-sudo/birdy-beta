@@ -30,6 +30,7 @@ import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } fr
 import { toast } from "sonner"
 import { apiRequest } from "@/lib/api"
 import { VIEW_CREATED_EVENT, VIEW_REMOVED_EVENT } from "@/lib/view-catalogues"
+import { readStoredViews, storeViews } from "@/lib/views-storage"
 
 const BASE = "/api/user/page-views"
 
@@ -66,11 +67,29 @@ async function readError(res, fallback) {
 // the table drew its default columns, then switched to the saved view a moment
 // later, and every column width jumped. With it, a revisit has the view before
 // the first paint; the fetch still runs, to pick up changes from elsewhere.
-const viewsCache = new Map()
+// Held in memory for the session and in the browser between visits
+// (lib/views-storage), so a reload opens on the saved columns too.
+const memory = new Map()
+const viewsCache = {
+  get(page) {
+    if (memory.has(page)) return memory.get(page)
+    const stored = readStoredViews(`page:${page}`)
+    if (stored) memory.set(page, stored)
+    return stored
+  },
+  set(page, value) {
+    memory.set(page, value)
+    storeViews(`page:${page}`, value)
+  },
+  delete(page) {
+    memory.delete(page)
+    storeViews(`page:${page}`, null)
+  },
+}
 
-/** Test hook: forget the cached views. */
+/** Test hook: forget the views held in memory. */
 export function clearPageViewsCache() {
-  viewsCache.clear()
+  memory.clear()
 }
 
 export function usePageViews(page, { state, onApply, ready = true } = {}) {
