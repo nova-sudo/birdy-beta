@@ -1,7 +1,6 @@
 // The Client Detail history book and its composer.
 //
-// The card mixes two sources: activity Birdy generated, and notes a person
-// wrote. These cover the composer's contract with the page — it reports
+// The card holds the notes people wrote, and only those. These cover the composer's contract with the page — it reports
 // success or failure and the card reacts, rather than optimistically clearing
 // an input whose note never saved.
 
@@ -21,8 +20,6 @@ const note = (id, body, over = {}) => ({
   ...over,
 })
 
-const activity = (id, title) => ({ id, title, client: "Aura", time: "2h ago" })
-
 function setup(props = {}) {
   const onAddNote = props.onAddNote ?? vi.fn().mockResolvedValue(true)
   const onDeleteNote = props.onDeleteNote ?? vi.fn().mockResolvedValue(true)
@@ -30,7 +27,6 @@ function setup(props = {}) {
     <HistoryBook
       clientName="Aura"
       notes={props.notes ?? []}
-      activity={props.activity ?? []}
       loading={props.loading ?? false}
       onAddNote={onAddNote}
       onDeleteNote={onDeleteNote}
@@ -45,13 +41,9 @@ const sendButton = () => screen.getByRole("button", { name: /save note/i })
 beforeEach(() => vi.clearAllMocks())
 
 describe("rendering", () => {
-  it("shows notes and activity together", () => {
-    setup({
-      notes: [note("n1", "Client paused for a refit")],
-      activity: [activity("a1", "Spend alert triggered")],
-    })
+  it("shows the notes", () => {
+    setup({ notes: [note("n1", "Client paused for a refit")] })
     expect(screen.getByText("Client paused for a refit")).toBeInTheDocument()
-    expect(screen.getByText("Spend alert triggered")).toBeInTheDocument()
   })
 
   it("invites the first note when there is nothing at all", () => {

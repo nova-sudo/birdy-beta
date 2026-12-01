@@ -507,8 +507,7 @@ export default function ClientDetailsPage() {
                 <HistoryBook
                   clientName={groupName}
                   notes={notes}
-                  activity={clientActivity}
-                  loading={clientLoading || activityLoading || notesLoading}
+                  loading={clientLoading || notesLoading}
                   onAddNote={handleAddNote}
                   onDeleteNote={handleDeleteNote}
                 />

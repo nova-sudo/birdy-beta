@@ -1,13 +1,12 @@
 "use client"
 
 // components/clients/HistoryBook.jsx
-// The Client Detail overview's history book — one timeline of what happened to
-// this client, with a composer pinned to the bottom.
+// A client's history book: the notes people wrote about it, newest first, with
+// a composer pinned to the bottom.
 //
-// Two sources, deliberately mixed: activity Birdy or a cron generated, and
-// notes a person wrote. The whole point of the card is that the second kind
-// exists — the data can say spend fell, only a person can say the client paused
-// for a refit.
+// Notes only. Birdy's own actions have their place in the activity feed; here
+// they buried what only a person can record — the data can say spend fell,
+// only a person can say the client paused for a refit.
 
 import { useState } from "react"
 import { Book, Send, Loader2, Trash2, StickyNote } from "lucide-react"
@@ -15,7 +14,6 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-import { ActivityItem } from "@/components/activity/ActivityItem"
 
 function relativeTime(iso) {
   const then = new Date(iso)
@@ -69,7 +67,6 @@ function NoteEntry({ note, onDelete, deleting }) {
 export function HistoryBook({
   clientName,
   notes = [],
-  activity = [],
   loading = false,
   onAddNote,
   onDeleteNote,
@@ -97,10 +94,7 @@ export function HistoryBook({
     if (!ok) toast.error("Could not delete that note")
   }
 
-  // Notes first, then generated activity. They carry different time fields —
-  // activity's is already a display string — so they are grouped rather than
-  // interleaved on a timestamp that isn't comparable.
-  const isEmpty = notes.length === 0 && activity.length === 0
+  const isEmpty = notes.length === 0
 
   return (
     <div className="flex flex-col overflow-hidden rounded-xl border border-pd-border bg-pd-surface">
@@ -127,28 +121,14 @@ export function HistoryBook({
             Nothing recorded for this client yet. Add the first note below.
           </p>
         ) : (
-          <>
-            {notes.map((note) => (
-              <NoteEntry
-                key={note.id}
-                note={note}
-                onDelete={remove}
-                deleting={deletingId === note.id}
-              />
-            ))}
-            {activity.length > 0 && (
-              <div className="space-y-4 pt-1">
-                {notes.length > 0 && (
-                  <p className="text-[10px] font-semibold uppercase tracking-[.04em] text-pd-faint">
-                    Activity
-                  </p>
-                )}
-                {activity.map((a) => (
-                  <ActivityItem key={a.id} {...a} />
-                ))}
-              </div>
-            )}
-          </>
+          notes.map((note) => (
+            <NoteEntry
+              key={note.id}
+              note={note}
+              onDelete={remove}
+              deleting={deletingId === note.id}
+            />
+          ))
         )}
       </div>
 
