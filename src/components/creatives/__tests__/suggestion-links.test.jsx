@@ -44,7 +44,7 @@ vi.mock("@/lib/creatives-api", () => ({
 vi.mock("@/lib/agents-api", async (orig) => ({ ...(await orig()), applyWorkItem: (...a) => fns.applyWorkItem(...a) }))
 vi.mock("@/components/ds", async (orig) => ({ ...(await orig()), confirm: (...a) => fns.confirm(...a), toast: fns.toast }))
 vi.mock("@/lib/view-catalogues", () => ({ useRememberViewCatalogue: () => {} }))
-vi.mock("@/lib/usePageViews", () => ({ usePageViews: () => ({ views: [] }) }))
+vi.mock("@/lib/usePageViews", () => ({ usePageViews: () => ({ views: [], loaded: true }) }))
 vi.mock("@/components/views/ColumnsMenu", () => ({ default: () => <button type="button">Views</button> }))
 vi.mock("@/lib/creative-upload", () => ({ uploadCreativeMedia: vi.fn() }))
 

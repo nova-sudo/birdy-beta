@@ -173,7 +173,7 @@ export function CreativesTab({ clientGroupId }) {
       ) : (
         <CreativesTable
           tests={shown}
-          loading={loading}
+          loading={loading || !pageViews.loaded}
           visibleColumns={visible}
           onOpen={setOpenId}
           onAccountAction={onAccountAction}

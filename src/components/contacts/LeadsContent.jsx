@@ -1,6 +1,6 @@
 "use client"
 import { Search, X } from "lucide-react"
-import { useState, useEffect, useMemo, useCallback, useRef } from "react"
+import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useColumnViews } from "@/lib/useColumnViews"
 import { usePageViews } from "@/lib/usePageViews"
@@ -206,7 +206,8 @@ export function LeadsContent({
   const [visibleColumns, setVisibleColumns] = useState(
     baseContactColumns.filter((col) => col.defaultVisible).map((col) => col.id)
   )
-  useEffect(() => {
+  // Before paint, so the table never shows the default columns first.
+  useLayoutEffect(() => {
     if (!viewsLoaded || !savedColumns) return
     setVisibleColumns(savedColumns)
   }, [viewsLoaded, savedColumns])
@@ -628,7 +629,8 @@ export function LeadsContent({
               columnVisibility={columnVisibilityMap}
               searchQuery=""
               clickableFirstColumn={false}
-              isLoading={loading}
+              // Held until the saved columns are in, so the table opens on them.
+              isLoading={loading || !viewsLoaded || !pageViews.loaded}
               onRowClick={(row) => row.contactId && router.push(`/contacts/${encodeURIComponent(row.contactId)}`)}
               initialColumnOrder={visibleColumns}
               onColumnOrderChange={(newOrder) => {

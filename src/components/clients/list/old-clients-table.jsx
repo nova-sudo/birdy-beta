@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useMemo, useCallback } from "react"
+import { useEffect, useLayoutEffect, useState, useMemo, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { Plus, Search, Download } from "lucide-react"
 import { toast } from "sonner"
@@ -87,7 +87,9 @@ export function OldClientsTable({ frame } = {}) {
   const [searchQuery, setSearchQuery] = useState("")
 
   // Hook data into local state, so the status toggle can update optimistically.
-  useEffect(() => {
+  // Before paint: with a passive effect the table drew one frame with loading
+  // over and no rows yet, a "No data" flash with every column collapsed.
+  useLayoutEffect(() => {
     setError(fetchError || "")
     setClientGroups(fetchedGroups.map((group) => ({
       ...group,
@@ -226,7 +228,8 @@ export function OldClientsTable({ frame } = {}) {
   // The saved view is an ordered array: which columns show, and in what order.
   const [columnOrder, setColumnOrder] = useState([])
 
-  useEffect(() => {
+  // Before paint, so the table never shows the default columns first.
+  useLayoutEffect(() => {
     if (!viewsLoaded || !savedColumns) return
     setColumnVisibility((prev) => {
       const updated = { ...prev }
@@ -406,7 +409,8 @@ export function OldClientsTable({ frame } = {}) {
                 setCustomMetrics={setCustomMetrics}
                 enableEnhancedExtraction={true}
                 getTagCount={getTagCount}
-                isLoading={loading}
+                // Held until the saved columns are in, so the table opens on them.
+                isLoading={loading || !viewsLoaded || !pageViews.loaded}
                 isRowLoading={(row) => row._isPending || row._isCreating || row._isSyncing}
                 initialColumnOrder={columnOrder}
                 onColumnOrderChange={(newOrder) => {

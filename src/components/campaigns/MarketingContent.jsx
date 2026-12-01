@@ -1,5 +1,5 @@
 "use client"
-import { useState, useEffect, useMemo, useRef, useCallback } from "react"
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -267,8 +267,9 @@ export function MarketingContent({
   // view that was just loaded from the DB.
   const [hydratedTabs, setHydratedTabs] = useState(new Set())
 
-  // Hydrate each tab independently — stable deps, no dynamic array size
-  useEffect(() => {
+  // Hydrate each tab independently — stable deps, no dynamic array size.
+  // Layout effects, so a table never paints its default columns first.
+  useLayoutEffect(() => {
     if (!loadedCampaigns) return
     if (savedCampaigns) {
       setVisibleColumns(prev => ({ ...prev, campaigns: savedCampaigns }))
@@ -278,7 +279,7 @@ export function MarketingContent({
     setHydratedTabs(prev => new Set(prev).add("campaigns"))
   }, [loadedCampaigns, savedCampaigns])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!loadedAdsets) return
     if (savedAdsets) {
       setVisibleColumns(prev => ({ ...prev, adsets: savedAdsets }))
@@ -286,7 +287,7 @@ export function MarketingContent({
     setHydratedTabs(prev => new Set(prev).add("adsets"))
   }, [loadedAdsets, savedAdsets])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!loadedAds) return
     if (savedAds) {
       setVisibleColumns(prev => ({ ...prev, ads: savedAds }))
@@ -294,7 +295,7 @@ export function MarketingContent({
     setHydratedTabs(prev => new Set(prev).add("ads"))
   }, [loadedAds, savedAds])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!loadedLeads || !savedLeads) return
     setVisibleColumns(prev => ({ ...prev, leads: savedLeads }))
   }, [loadedLeads, savedLeads])
@@ -651,6 +652,8 @@ export function MarketingContent({
     onApply: applyColumnView,
     ready: !!tabViewsLoaded,
   })
+  // The tab's columns are final: its saved layout and default view are in.
+  const columnsReady = (activeTab === "creatives" || !!tabViewsLoaded) && pageViews.loaded
 
   const {
     current: heroTotals,
@@ -1553,7 +1556,7 @@ export function MarketingContent({
                 onOrderChange={handleColumnOrderChange}
                 onStatusToggle={handleStatusToggle}
                 togglingRows={togglingRows}
-                isLoading={isLoading || groupsLoading}
+                isLoading={isLoading || groupsLoading || !columnsReady}
               />
             ) : (
               <StyledTable
@@ -1562,7 +1565,8 @@ export function MarketingContent({
                 // What is switched on comes first, for the whole agency as inside one client.
                 pinFirst={activeTab === "leads" ? null : isOn}
                 columnVisibility={columnVisibility}
-                isLoading={isLoading}
+                // Held until the tab's saved columns are in, so it opens on them.
+                isLoading={isLoading || !columnsReady}
                 emptyMessage={
                   activeTab === "leads" && datePreset === "last_year"
                     ? { title: "We currently don't hold your last year lead data", subtitle: "Last year lead data is not available at this time" }

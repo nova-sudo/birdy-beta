@@ -26,6 +26,9 @@ vi.mock("@/lib/useColumnViews", () => ({
   useColumnViews: () => ({ savedColumns: null, saveView: vi.fn(), saveViewDebounced: vi.fn(), viewsLoaded: true }),
 }))
 
+const pageViewsState = { loaded: true }
+vi.mock("@/lib/usePageViews", () => ({ usePageViews: () => ({ views: [], ...pageViewsState }) }))
+
 import { OldClientsTable } from "../list/old-clients-table"
 
 const NOW = new Date().toISOString()
@@ -52,6 +55,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   Object.assign(groupsState, { clientGroups: CLIENTS, loading: false, error: null })
   localStorage.setItem("user_default_currency", "GBP")
+  pageViewsState.loaded = true
 })
 
 describe("Old clients table", () => {
@@ -106,6 +110,12 @@ describe("Old clients table", () => {
     const row = within(screen.getByRole("table")).getAllByRole("row").find((r) => r.textContent.includes("Healthy Glow"))
     await userEvent.click(row)
     expect(push).toHaveBeenCalledWith("/dashboard?client=a")
+  })
+
+  it("holds its skeleton until the saved views are in, so it never opens on the default columns", () => {
+    pageViewsState.loaded = false
+    render(<OldClientsTable />)
+    expect(screen.queryByText("Healthy Glow")).toBeNull()
   })
 
   it("shows a client still importing as a loading row", () => {

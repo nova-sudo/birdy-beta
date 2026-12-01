@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect, useCallback, Fragment } from "react";
+import { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef, Fragment } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import {
   Tooltip,
@@ -30,6 +30,7 @@ import {
   TABLE_SUB_TEXT,
 } from "@/lib/table-style"
 import { SYNCING_MESSAGE } from "@/lib/client-loading"
+import { columnWidthsKey, readColumnWidths, rememberColumnWidths } from "@/lib/column-widths"
 
 import {
   loadCustomMetrics,
@@ -238,6 +239,55 @@ const StyledTable = ({
     setCurrentPage(1);
   }, [sortedData.length, pageSize]);
 
+  /* ---------- LOADING → ROWS, WITHOUT A JUMP ---------- */
+  // Pages often hand over their rows a render after loading ends (copied into
+  // state, filtered in an effect). That render used to draw "No data" with
+  // every column collapsed, for a frame, before the rows. A table that just
+  // finished loading with no rows keeps its skeleton a moment longer; rows
+  // arriving end it at once, and a table that really is empty shows so after.
+  const [settling, setSettling] = useState(false);
+  const wasLoadingRef = useRef(isLoading);
+  useLayoutEffect(() => {
+    const wasLoading = wasLoadingRef.current;
+    wasLoadingRef.current = isLoading;
+    if (wasLoading && !isLoading && data.length === 0) setSettling(true);
+  }, [isLoading, data.length]);
+  useEffect(() => {
+    if (!settling) return;
+    if (data.length > 0) {
+      setSettling(false);
+      return;
+    }
+    const timer = setTimeout(() => setSettling(false), 300);
+    return () => clearTimeout(timer);
+  }, [settling, data.length]);
+  const showSkeleton = isLoading || (settling && data.length === 0);
+
+  // The skeleton starts at the widths these columns had last time they held
+  // rows (lib/column-widths), so the rows land without the columns widening.
+  const tableRef = useRef(null);
+  const widthColumnIds = visibleColumns.map((c) => c.id).join("|");
+  const [savedWidths, setSavedWidths] = useState(null);
+  // Read in a layout effect rather than during render: the server has no
+  // storage, and reading it there would make the first client render differ.
+  useLayoutEffect(() => {
+    if (!showSkeleton) return;
+    setSavedWidths(readColumnWidths(columnWidthsKey(window.location.pathname, widthColumnIds.split("|"))));
+  }, [showSkeleton, widthColumnIds]);
+  useLayoutEffect(() => {
+    const table = tableRef.current;
+    if (showSkeleton || paginatedData.length === 0 || !table) return;
+    const widths = {};
+    table.querySelectorAll("thead th[data-col-id]").forEach((th) => {
+      // offsetWidth, not the bounding box: a page entering on a scale animation
+      // would otherwise be remembered mid-zoom.
+      widths[th.dataset.colId] = th.offsetWidth;
+    });
+    if (Object.keys(widths).length === 0) return;
+    const key = columnWidthsKey(window.location.pathname, widthColumnIds.split("|"));
+    rememberColumnWidths(key, widths);
+  }, [showSkeleton, paginatedData, widthColumnIds]);
+
   /* ---------- NUMERIC COLUMNS ---------- */
   // Every column is flush left, numbers included. A numeric column only takes
   // tabular figures so digits line up. A column declares `align` (`"right"`
@@ -426,7 +476,7 @@ const StyledTable = ({
   // No data: don't let header column min-widths force the table wider than
   // its container — that's what was causing a horizontal scrollbar to
   // appear under an empty state instead of a centered message.
-  const isEmptyState = !isLoading && paginatedData.length === 0;
+  const isEmptyState = !showSkeleton && paginatedData.length === 0;
   // One height for every row: the taller one when the name column carries a
   // second line under it (a campaign with its client), else the single-line one.
   const rowHeight = visibleColumns[0]?.sub ? TABLE_ROW_H_TALL : TABLE_ROW_H;
@@ -490,6 +540,17 @@ const StyledTable = ({
           }
         }
 
+        @keyframes rows-in {
+          from {
+            opacity: 0;
+          }
+        }
+        @media (prefers-reduced-motion: no-preference) {
+          tbody.rows-in {
+            animation: rows-in 180ms ease-out;
+          }
+        }
+
         .table-container {
           position: relative;
           overflow: auto;
@@ -509,7 +570,7 @@ const StyledTable = ({
           overflowX: isEmptyState ? "hidden" : "auto",
         }}
       >
-        <table className={`w-full font-by-body ${TABLE_BODY_TEXT}`} style={isEmptyState ? { width: "100%" } : undefined}>
+        <table ref={tableRef} className={`w-full font-by-body ${TABLE_BODY_TEXT}`} style={isEmptyState ? { width: "100%" } : undefined}>
           {/* Uppercase, letter-spaced and a shade off white — the header reads
               as a label strip rather than a first row of data. */}
           <thead className={`${fill ? "sticky " : ""}top-0 z-40`}>
@@ -556,6 +617,7 @@ const StyledTable = ({
               {visibleColumns.map((col, colIdx) => (
                 <Fragment key={col.id}>
                   <th
+                    data-col-id={col.id}
                     draggable={colIdx !== 0}
                     onDragStart={(e) => handleDragStart(e, col.id, colIdx)}
                     onDragOver={(e) => handleDragOver(e, col.id, colIdx)}
@@ -576,9 +638,13 @@ const StyledTable = ({
                     style={
                       colIdx === 0
                         ? undefined
-                        : draggedColumn && dragOverColumn === col.id && draggedColumn !== col.id
-                          ? { borderLeft: "2px dashed var(--pd-primary)" }
-                          : { paddingLeft: 2 }
+                        : {
+                            ...(draggedColumn && dragOverColumn === col.id && draggedColumn !== col.id
+                              ? { borderLeft: "2px dashed var(--pd-primary)" }
+                              : { paddingLeft: 2 }),
+                            // While loading, hold the width the column last had with rows in it.
+                            ...(showSkeleton && savedWidths?.[col.id] ? { minWidth: savedWidths[col.id] } : null),
+                          }
                     }
                   >
                     {/* No vertical rule between columns: the design separates
@@ -634,9 +700,11 @@ const StyledTable = ({
             </tr>
           </thead>
 
-          <tbody className="text-left">
+          {/* Keyed on the swap, so the rows fade in over the skeleton's place
+              rather than popping in. */}
+          <tbody key={showSkeleton ? "loading" : "rows"} className={`text-left${showSkeleton ? "" : " rows-in"}`}>
             {/* CASE 1: Loading → skeleton rows */}
-            {isLoading ? (
+            {showSkeleton ? (
               Array.from({ length: pageSize }).map((_, idx) => (
                 <tr key={`skeleton-${idx}`}>
                   {enableSelection && (
@@ -930,7 +998,7 @@ const StyledTable = ({
       </div>
 
       {/* Pagination Controls */}
-      {paginate && !isLoading && sortedData.length > 0 && totalPages > 1 && (
+      {paginate && !showSkeleton && sortedData.length > 0 && totalPages > 1 && (
         <div className="flex items-center justify-between">
           <Pagination>
             <PaginationContent>

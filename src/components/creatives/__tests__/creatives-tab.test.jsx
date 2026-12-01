@@ -15,7 +15,7 @@ vi.mock("@/lib/creatives-api", () => ({
   useCreativeTests: (f) => ({ tests: f?.status === "archived" ? archivedList : list, isLoading: false }),
 }))
 vi.mock("@/lib/view-catalogues", () => ({ useRememberViewCatalogue: () => {} }))
-vi.mock("@/lib/usePageViews", () => ({ usePageViews: () => ({ views: [] }) }))
+vi.mock("@/lib/usePageViews", () => ({ usePageViews: () => ({ views: [], loaded: true }) }))
 vi.mock("@/components/views/ColumnsMenu", () => ({ default: () => <button type="button">Views</button> }))
 vi.mock("../CreativeDetailSheet", () => ({
   CreativeDetailSheet: ({ testId, open, onOpenChange }) =>

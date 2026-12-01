@@ -26,7 +26,7 @@
 // hold row selections in Sets, so convert (or leave them out; a saved view
 // should not restore a selection anyway).
 
-import { useState, useEffect, useCallback, useRef, useMemo } from "react"
+import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from "react"
 import { toast } from "sonner"
 import { apiRequest } from "@/lib/api"
 import { VIEW_CREATED_EVENT, VIEW_REMOVED_EVENT } from "@/lib/view-catalogues"
@@ -61,6 +61,18 @@ async function readError(res, fallback) {
   }
 }
 
+// The last answer per page, kept for the session. A table remounts every time
+// its tab or page opens, and without this each mount fetched the views again:
+// the table drew its default columns, then switched to the saved view a moment
+// later, and every column width jumped. With it, a revisit has the view before
+// the first paint; the fetch still runs, to pick up changes from elsewhere.
+const viewsCache = new Map()
+
+/** Test hook: forget the cached views. */
+export function clearPageViewsCache() {
+  viewsCache.clear()
+}
+
 export function usePageViews(page, { state, onApply, ready = true } = {}) {
   const [views, setViews] = useState([])
   const [defaultViewId, setDefaultViewId] = useState(null)
@@ -88,7 +100,8 @@ export function usePageViews(page, { state, onApply, ready = true } = {}) {
   // ── load ────────────────────────────────────────────────────────────────
   // `page` is not always fixed: Marketing swaps it per tab, so each tab shows
   // its own views. Everything derived from the old page is cleared first.
-  useEffect(() => {
+  // A layout effect, so a cached answer lands before the first paint.
+  useLayoutEffect(() => {
     let cancelled = false
 
     // No page (a tab with its own views): nothing to load.
@@ -96,9 +109,10 @@ export function usePageViews(page, { state, onApply, ready = true } = {}) {
       setLoaded(true)
       return
     }
-    setLoaded(false)
-    setViews([])
-    setDefaultViewId(null)
+    const cached = viewsCache.get(page)
+    setLoaded(!!cached)
+    setViews(cached?.views ?? [])
+    setDefaultViewId(cached?.defaultViewId ?? null)
     setActiveViewId(null)
     appliedDefault.current = false
 
@@ -107,6 +121,7 @@ export function usePageViews(page, { state, onApply, ready = true } = {}) {
         const res = await apiRequest(`${BASE}?page=${encodeURIComponent(page)}`)
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         const data = await res.json()
+        viewsCache.set(page, { views: data.views || [], defaultViewId: data.default_view_id ?? null })
         if (cancelled) return
         setViews(data.views || [])
         setDefaultViewId(data.default_view_id ?? null)
@@ -124,7 +139,8 @@ export function usePageViews(page, { state, onApply, ready = true } = {}) {
   }, [page])
 
   // ── apply the default once, when the page says it can take it ───────────
-  useEffect(() => {
+  // Before paint, so the table is never drawn with the default columns first.
+  useLayoutEffect(() => {
     if (!loaded || !ready || appliedDefault.current) return
     appliedDefault.current = true
     if (!defaultViewId) return
@@ -140,6 +156,7 @@ export function usePageViews(page, { state, onApply, ready = true } = {}) {
     const onCreated = (e) => {
       const op = e.detail
       if (op?.page !== page || !op.view) return
+      viewsCache.delete(page)
       const { view } = op
       setViews(prev => (prev.some(v => v.id === view.id) ? prev : [...prev, view]))
       setDefaultViewId(prev => (op.made_default ? view.id : prev ?? view.id))
@@ -152,6 +169,7 @@ export function usePageViews(page, { state, onApply, ready = true } = {}) {
     const onRemoved = (e) => {
       const op = e.detail
       if (op?.page !== page || !op.view) return
+      viewsCache.delete(page)
       const remaining = viewsRef.current.filter(v => v.id !== op.view.id)
       setViews(remaining)
       setDefaultViewId(prev => (prev === op.view.id ? remaining[0]?.id ?? null : prev))
@@ -209,6 +227,7 @@ export function usePageViews(page, { state, onApply, ready = true } = {}) {
       })
       if (!res.ok) throw new Error(await readError(res, "Failed to save view"))
       const view = await res.json()
+      viewsCache.delete(page)
       setViews(prev => [...prev, view])
       setActiveViewId(view.id)
       // The backend makes the first view on a page the default; mirror that
@@ -237,6 +256,7 @@ export function usePageViews(page, { state, onApply, ready = true } = {}) {
       })
       if (!res.ok) throw new Error(await readError(res, "Failed to update view"))
       const view = await res.json()
+      viewsCache.delete(page)
       setViews(prev => prev.map(v => (v.id === viewId ? view : v)))
       toast.success(`Updated "${view.name}"`)
       return view
@@ -263,6 +283,7 @@ export function usePageViews(page, { state, onApply, ready = true } = {}) {
         { method: "DELETE" }
       )
       if (!res.ok) throw new Error(await readError(res, "Failed to delete view"))
+      viewsCache.delete(page)
 
       const remaining = viewsRef.current.filter(v => v.id !== viewId)
       const promoted = remaining[0]?.id ?? null
@@ -285,6 +306,8 @@ export function usePageViews(page, { state, onApply, ready = true } = {}) {
   const setDefault = useCallback(async (viewId) => {
     const previous = defaultViewId
     setDefaultViewId(viewId)   // optimistic — this is a one-field toggle
+    // A changed view is fetched afresh on the next mount, not read from the cache.
+    viewsCache.delete(page)
     try {
       const res = await apiRequest(`${BASE}/default`, {
         method: "PUT",

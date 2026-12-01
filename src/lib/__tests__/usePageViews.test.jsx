@@ -39,6 +39,21 @@ beforeEach(() => {
 })
 
 describe("loading", () => {
+  it("has a revisited page's views before the first paint, and applies its default then", async () => {
+    seed({ views: [view("a", "Alpha", { visibleColumns: ["spend"] })], default_view_id: "a" })
+    const first = renderHook(() => usePageViews("clients"))
+    await waitFor(() => expect(first.result.current.loaded).toBe(true))
+    first.unmount()
+
+    // The second mount reads the cache: loaded and applied on the first render.
+    apiRequest.mockResolvedValueOnce(ok({ views: [view("a", "Alpha", { visibleColumns: ["spend"] })], default_view_id: "a" }))
+    const onApply = vi.fn()
+    const second = renderHook(() => usePageViews("clients", { onApply }))
+    expect(second.result.current.loaded).toBe(true)
+    expect(onApply).toHaveBeenCalledWith({ visibleColumns: ["spend"] })
+    expect(second.result.current.activeViewId).toBe("a")
+  })
+
   it("exposes the views it loaded", async () => {
     seed({ views: [view("a", "Alpha")], default_view_id: null })
 

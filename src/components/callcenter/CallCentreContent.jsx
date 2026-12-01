@@ -1843,7 +1843,7 @@ export function CallCentreContent({
                 data={filteredOverview}
                 columnVisibility={colVis.overview}
                 searchQuery={searchQuery}
-                isLoading={groupsLoading}
+                isLoading={groupsLoading || !pageViews.loaded}
                 onRowClick={handleDrillIn}
               />
             )}
@@ -1886,7 +1886,7 @@ export function CallCentreContent({
                   data={leads}
                   columnVisibility={colVis.leads}
                   searchQuery={searchQuery}
-                  isLoading={leadsLoading}
+                  isLoading={leadsLoading || !pageViews.loaded}
                 />
               </>
             )}
@@ -1899,7 +1899,7 @@ export function CallCentreContent({
                 data={members}
                 columnVisibility={colVis.members}
                 searchQuery={searchQuery}
-                isLoading={false}
+                isLoading={!pageViews.loaded}
               />
             )}
 
@@ -1916,7 +1916,7 @@ export function CallCentreContent({
                 data={filteredCalls}
                 columnVisibility={colVis.calls}
                 searchQuery={searchQuery}
-                isLoading={callsLoading || callsLoadedFor !== callsKey}
+                isLoading={callsLoading || callsLoadedFor !== callsKey || !pageViews.loaded}
               />
             )}
           </PageTabPanel>

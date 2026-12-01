@@ -9,7 +9,7 @@ import "@/components/by/__tests__/jsdom"
 
 const { apiRequest } = vi.hoisted(() => ({ apiRequest: vi.fn() }))
 vi.mock("@/lib/api", () => ({ apiRequest }))
-vi.mock("@/lib/usePageViews", () => ({ usePageViews: () => ({ views: [], save: vi.fn(), remove: vi.fn(), apply: vi.fn() }) }))
+vi.mock("@/lib/usePageViews", () => ({ usePageViews: () => ({ views: [], loaded: true, save: vi.fn(), remove: vi.fn(), apply: vi.fn() }) }))
 vi.mock("@/lib/view-catalogues", () => ({ useRememberViewCatalogue: () => {} }))
 vi.mock("@/components/views/ColumnsMenu", () => ({ default: () => null }))
 

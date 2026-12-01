@@ -17,7 +17,7 @@ import { queryKeys } from "@/lib/query-keys"
 export function useColumnViews(page) {
   // optionalFetcher: a user who has never saved a view has no row, and that
   // is not an error — the page falls back to its default columns.
-  const { data: views, isLoading, mutate } = useSWR(
+  const { data: views, error, isLoading, mutate } = useSWR(
     queryKeys.userViews(),
     optionalFetcher
   )
@@ -26,7 +26,9 @@ export function useColumnViews(page) {
   // Settled once there is an answer, even if a revalidation is still running
   // behind it — pages hold off rendering columns until this flips, so tying it
   // to "no request in flight" would stall them on every background refresh.
-  const viewsLoaded = views !== undefined
+  // A failed request settles it too: tables wait on this before drawing rows,
+  // and must not sit on their skeleton because the saved layout is unreachable.
+  const viewsLoaded = views !== undefined || error !== undefined || !isLoading
 
   const saveView = useCallback(
     async (columns) => {
