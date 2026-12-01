@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { loadCustomMetrics, evaluateFormula, formatMetricValue, setCustomMetricsCache } from "@/lib/metrics"
+import { useCustomMetricDefs } from "@/lib/useCustomMetricDefs"
 import { apiRequest } from "@/lib/api"
 import { useColumnViews } from "@/lib/useColumnViews"
 import {
@@ -154,7 +155,16 @@ export function MarketingContent({
   const showHero = part !== "table"
   const showTable = part !== "hero"
 
-  const [customMetrics, setCustomMetrics] = useState([])
+  // Kept between visits (lib/useCustomMetricDefs), so the custom columns are
+  // there when the table first draws rather than popping in after.
+  const { metrics: allCustomMetrics, loaded: metricsLoaded } = useCustomMetricDefs()
+  const customMetrics = useMemo(
+    () => allCustomMetrics.filter(m =>
+      m.dashboards?.some(d => ["campaigns", "adsets", "ads", "marketing_leads"].includes(d)) ||
+      m.dashboard === "Campaigns"
+    ),
+    [allCustomMetrics]
+  )
   const [ownClientGroup, setSelectedClientGroup] = useState(null)
   const selectedClientGroup = controlledClientGroup !== undefined ? controlledClientGroup : ownClientGroup
   const [campaigns, setCampaigns] = useState([])
@@ -304,27 +314,10 @@ export function MarketingContent({
   const [groupSearch, setGroupSearch] = useState("")
   const gridRef = useRef(null)
 
-  // ── Custom metrics (load from API) ─────────────────────────────────────────
-  const [metricsLoaded, setMetricsLoaded] = useState(false)
+  // ── Custom metrics: shared with the formula helpers in lib/metrics ───────
   useEffect(() => {
-    apiRequest("/api/custom-metrics").then(async res => {
-      if (!res.ok) { setMetricsLoaded(true); return }
-      const data = await res.json()
-      const all = (data.custom_metrics || []).map(m => ({
-        id: m.id, name: m.name, description: m.description || "",
-        source: "Custom Formula", dashboard: (m.dashboards || []).join(", "),
-        dashboards: m.dashboards || [], formula: m.formula_display || "",
-        formulaParts: m.formula_parts || [], formatType: m.format_type || "integer",
-        displayOnDashboard: true, category: "custom", enabled: true,
-      }))
-      setCustomMetricsCache(all)
-      setCustomMetrics(all.filter(m =>
-        m.dashboards?.some(d => ["campaigns", "adsets", "ads", "marketing_leads"].includes(d)) ||
-        m.dashboard === "Campaigns"
-      ))
-      setMetricsLoaded(true)
-    }).catch(() => setMetricsLoaded(true))
-  }, [])
+    if (metricsLoaded) setCustomMetricsCache(allCustomMetrics)
+  }, [allCustomMetrics, metricsLoaded])
 
   // ── Tag rollup data for campaign/adset/ad level ──────────────────────────
   const [tagRollup, setTagRollup] = useState({ by_campaign: {}, by_adset: {}, by_ad: {} })
@@ -387,7 +380,8 @@ export function MarketingContent({
   // If a tab was loaded from the DB, the user's saved columns already include
   // whichever custom metrics they want — don't append anything.
   // If a tab has no saved view, auto-append so new custom metrics are visible.
-  useEffect(() => {
+  // Before paint, so an appended column is there from the first frame.
+  useLayoutEffect(() => {
     const ids = customMetrics.map(m => m.id)
     if (!ids.length) return
     setVisibleColumns(prev => {
@@ -653,7 +647,7 @@ export function MarketingContent({
     ready: !!tabViewsLoaded,
   })
   // The tab's columns are final: its saved layout and default view are in.
-  const columnsReady = (activeTab === "creatives" || !!tabViewsLoaded) && pageViews.loaded
+  const columnsReady = (activeTab === "creatives" || !!tabViewsLoaded) && pageViews.loaded && metricsLoaded
 
   const {
     current: heroTotals,

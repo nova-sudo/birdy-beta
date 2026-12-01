@@ -17,6 +17,7 @@ import { PageTabPanel, PageTabs } from "@/components/portfolio"
 import { Stagger, StaggerItem } from "@/components/motion"
 import { presetToDateRange } from "@/lib/date-utils"
 import { apiRequest } from "@/lib/api"
+import { useCustomMetricDefs } from "@/lib/useCustomMetricDefs"
 import { buildContactColumns } from "@/lib/contact-columns"
 import { ContactStats } from "@/components/contacts/ContactStats"
 import { ErrorBanner } from "@/components/ErrorBanner"
@@ -129,25 +130,16 @@ export function LeadsContent({
   const [metaData, setMetaData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [customMetrics, setCustomMetrics] = useState([])
+  const { metrics: allCustomMetrics, loaded: metricsLoaded } = useCustomMetricDefs()
+  const customMetrics = useMemo(
+    () => allCustomMetrics
+      .filter((m) => (m.dashboards || []).includes("leads"))
+      .map((m) => ({ ...m, dashboard: "leads" })),
+    [allCustomMetrics]
+  )
 
   const [filterOptions, setFilterOptions] = useState({ sources: [], types: [], tags: [] })
 
-  useEffect(() => {
-    apiRequest("/api/custom-metrics").then(async res => {
-      if (!res.ok) return
-      const data = await res.json()
-      setCustomMetrics((data.custom_metrics || []).filter(m =>
-        (m.dashboards || []).includes("leads")
-      ).map(m => ({
-        id: m.id, name: m.name, description: m.description || "",
-        source: "Custom Formula", dashboard: "leads",
-        dashboards: m.dashboards || [], formula: m.formula_display || "",
-        formulaParts: m.formula_parts || [], formatType: m.format_type || "integer",
-        displayOnDashboard: true, category: "custom", enabled: true,
-      })))
-    }).catch(() => {})
-  }, [])
 
   // The tab, the filters and the page: the caller's (the address) when it keeps them, else here.
   const [localState, setLocalState] = useState({})
@@ -630,7 +622,7 @@ export function LeadsContent({
               searchQuery=""
               clickableFirstColumn={false}
               // Held until the saved columns are in, so the table opens on them.
-              isLoading={loading || !viewsLoaded || !pageViews.loaded}
+              isLoading={loading || !viewsLoaded || !pageViews.loaded || !metricsLoaded}
               onRowClick={(row) => row.contactId && router.push(`/contacts/${encodeURIComponent(row.contactId)}`)}
               initialColumnOrder={visibleColumns}
               onColumnOrderChange={(newOrder) => {

@@ -26,6 +26,15 @@ describe("useColumnViews across visits", () => {
     expect(second.result.current.savedColumns).toEqual(["name", "spend"])
   })
 
+  it("keeps the same layout object when a revalidation brings the same columns", async () => {
+    fetcher.mockResolvedValueOnce({ clients: ["name", "spend"] })
+    const { result, rerender } = renderHook(() => useColumnViews("clients"), { wrapper: fresh })
+    await waitFor(() => expect(result.current.savedColumns).toEqual(["name", "spend"]))
+    const first = result.current.savedColumns
+    rerender()
+    expect(result.current.savedColumns).toBe(first)
+  })
+
   it("waits for the server on a first visit", () => {
     fetcher.mockReturnValueOnce(new Promise(() => {}))
     const { result } = renderHook(() => useColumnViews("clients"), { wrapper: fresh })

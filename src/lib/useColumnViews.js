@@ -7,7 +7,7 @@
 // pages' views come back in one small object under a single key, so SWR holds
 // exactly one of them and a save just tells it what changed.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { readStoredViews, storeViews } from "@/lib/views-storage"
 import useSWR from "swr"
 import { toast } from "sonner"
@@ -36,7 +36,12 @@ export function useColumnViews(page) {
   }, [views])
 
   const known = views !== undefined ? views : stored ?? undefined
-  const savedColumns = known?.[page] ?? null
+  // Stable while its content is: the kept copy and every background
+  // revalidation hand back a new array with the same ids, and pages re-apply
+  // the layout whenever this changes, which overwrote the named view the page
+  // had just switched to.
+  const savedKey = JSON.stringify(known?.[page] ?? null)
+  const savedColumns = useMemo(() => JSON.parse(savedKey), [savedKey])
   // Settled once there is an answer, even if a revalidation is still running
   // behind it — pages hold off rendering columns until this flips, so tying it
   // to "no request in flight" would stall them on every background refresh.

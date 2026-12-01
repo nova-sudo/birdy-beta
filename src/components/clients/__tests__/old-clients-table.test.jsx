@@ -27,6 +27,9 @@ vi.mock("@/lib/useColumnViews", () => ({
 }))
 
 const pageViewsState = { loaded: true }
+// The custom metrics come from their own hook; settled and empty here.
+const NO_METRICS = []
+vi.mock("@/lib/useCustomMetricDefs", () => ({ useCustomMetricDefs: () => ({ metrics: NO_METRICS, loaded: true }) }))
 vi.mock("@/lib/usePageViews", () => ({ usePageViews: () => ({ views: [], ...pageViewsState }) }))
 
 import { OldClientsTable } from "../list/old-clients-table"

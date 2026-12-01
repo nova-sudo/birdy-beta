@@ -24,6 +24,7 @@ beforeEach(async () => {
   // missing export off a vitest mock throws, hence the try.
   try { (await import("@/lib/usePageViews")).clearPageViewsCache() } catch {}
   try { (await import("@/lib/column-widths")).resetColumnWidthsMemory() } catch {}
+  try { (await import("@/lib/useCustomMetricDefs")).clearCustomMetricDefs() } catch {}
   // And what those modules keep in the browser (column widths, saved views).
   try {
     Object.keys(window.localStorage)

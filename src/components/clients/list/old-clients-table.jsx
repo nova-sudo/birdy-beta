@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useState, useMemo, useCallback } from "react"
+import { useLayoutEffect, useState, useMemo, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { Plus, Search, Download } from "lucide-react"
 import { toast } from "sonner"
@@ -38,6 +38,7 @@ import { STORAGE_KEYS, DEFAULT_DATE_PRESET } from "@/lib/constants"
 import { apiRequest } from "@/lib/api"
 import { useClientGroups } from "@/lib/useClientGroups"
 import { isAwaitingFirstData } from "@/lib/client-loading"
+import { useCustomMetricDefs } from "@/lib/useCustomMetricDefs"
 import { unassignedText } from "@/lib/meta-scope"
 import { pdFontClass } from "@/lib/pd-fonts"
 
@@ -61,6 +62,8 @@ const CLIENTS_PANEL_ID = "clients-table-panel"
  *   draws the page around the table: another section's header and tabs, given the date range control
  *   and the table. Left out, it is the Clients page.
  */
+const KEEP_CUSTOM_METRICS = () => {}
+
 export function OldClientsTable({ frame } = {}) {
   const router = useRouter()
   const { openAddClient, openImport } = useClientActions()
@@ -102,20 +105,7 @@ export function OldClientsTable({ frame } = {}) {
     })))
   }, [fetchedGroups, fetchError])
 
-  const [customMetrics, setCustomMetrics] = useState([])
-  useEffect(() => {
-    apiRequest("/api/custom-metrics").then(async (res) => {
-      if (!res.ok) return
-      const data = await res.json()
-      setCustomMetrics((data.custom_metrics || []).map((m) => ({
-        id: m.id, name: m.name, description: m.description || "",
-        source: "Custom Formula", dashboard: (m.dashboards || []).join(", "),
-        dashboards: m.dashboards || [], formula: m.formula_display || "",
-        formulaParts: m.formula_parts || [], formatType: m.format_type || "integer",
-        displayOnDashboard: true, category: "custom", enabled: true,
-      })))
-    }).catch(() => {})
-  }, [])
+  const { metrics: customMetrics, loaded: metricsLoaded } = useCustomMetricDefs()
   const [userCurrency] = useState(() => {
     try { return localStorage.getItem(STORAGE_KEYS.DEFAULT_CURRENCY) ?? null } catch { return null }
   })
@@ -228,6 +218,20 @@ export function OldClientsTable({ frame } = {}) {
   // The saved view is an ordered array: which columns show, and in what order.
   const [columnOrder, setColumnOrder] = useState([])
 
+  // Every column gets a visibility entry as it appears (custom metrics come
+  // later than the rest). Before paint, and ahead of the saved layout below, so
+  // the layout and a named view cover the new columns too.
+  useLayoutEffect(() => {
+    setColumnVisibility((prev) => {
+      const fresh = columns.filter((col) => !(col.id in prev))
+      // Same state when nothing is new, so this settles instead of re-rendering.
+      if (fresh.length === 0) return prev
+      const updated = { ...prev }
+      fresh.forEach((col) => { updated[col.id] = col.visible })
+      return updated
+    })
+  }, [columns])
+
   // Before paint, so the table never shows the default columns first.
   useLayoutEffect(() => {
     if (!viewsLoaded || !savedColumns) return
@@ -241,16 +245,6 @@ export function OldClientsTable({ frame } = {}) {
       setColumnOrder(savedColumns)
     }
   }, [viewsLoaded, savedColumns])
-
-  useEffect(() => {
-    setColumnVisibility((prev) => {
-      const updated = { ...prev }
-      columns.forEach((col) => {
-        if (!(col.id in updated)) updated[col.id] = col.visible
-      })
-      return updated
-    })
-  }, [columns])
 
   // The Columns menu speaks in ordered id arrays; this page keeps an id to
   // bool map. "name" always stays on.
@@ -406,11 +400,14 @@ export function OldClientsTable({ frame } = {}) {
                 searchQuery={searchQuery}
                 columnVisibility={columnVisibility}
                 customMetrics={customMetrics}
-                setCustomMetrics={setCustomMetrics}
+                // Client mode, without the table reloading custom metrics from its
+                // local copy: the page already has them (useCustomMetricDefs), and
+                // the swap made the custom columns flicker.
+                setCustomMetrics={KEEP_CUSTOM_METRICS}
                 enableEnhancedExtraction={true}
                 getTagCount={getTagCount}
                 // Held until the saved columns are in, so the table opens on them.
-                isLoading={loading || !viewsLoaded || !pageViews.loaded}
+                isLoading={loading || !viewsLoaded || !pageViews.loaded || !metricsLoaded}
                 isRowLoading={(row) => row._isPending || row._isCreating || row._isSyncing}
                 initialColumnOrder={columnOrder}
                 onColumnOrderChange={(newOrder) => {
