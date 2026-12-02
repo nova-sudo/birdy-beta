@@ -52,6 +52,7 @@ import { LandingFunnel } from "@/components/attribution/LandingFunnel"
 import { useLandingFunnel } from "@/lib/useLandingFunnel"
 import { isOverCplCeiling, marketingInsightPrompt, scopeGroups } from "@/lib/marketing-aggregate"
 import { DATE_PRESETS } from "@/lib/constants"
+import { staleMetaMessage } from "@/lib/stale-meta"
 
 // The colour family each hero figure wears, from the handoff's tile table. It
 // is the dot before the label in the metric tab row; the same words tones.js
@@ -1158,6 +1159,12 @@ export function MarketingContent({
     return null
   }, [selectedClientGroup, clientGroups])
 
+  // The one client in scope (picked, or the only one embedded), for its stale-Meta empty state.
+  const scopedGroup = useMemo(
+    () => (funnelGroupId ? clientGroups.find(g => g.id === funnelGroupId) : null),
+    [funnelGroupId, clientGroups]
+  )
+
   const {
     funnel: landingFunnel,
     loading: landingFunnelLoading,
@@ -1564,7 +1571,7 @@ export function MarketingContent({
                 emptyMessage={
                   activeTab === "leads" && datePreset === "last_year"
                     ? { title: "We currently don't hold your last year lead data", subtitle: "Last year lead data is not available at this time" }
-                    : undefined
+                    : activeTab !== "leads" ? staleMetaMessage(scopedGroup?.facebook?.stale) : undefined
                 }
                   // Drill-down: campaigns/adsets/ads rows are clickable; leads are not
                 onRowClick={activeTab !== "leads" ? handleRowClick : undefined}
