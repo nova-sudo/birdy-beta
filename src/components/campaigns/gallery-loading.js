@@ -7,10 +7,10 @@ import { useEffect, useRef, useState } from "react"
 // and at most IMAGE_CONCURRENCY images are in flight together.
 
 export const GALLERY_PAGE_SIZE = 24
-export const IMAGE_CONCURRENCY = 6
+export const IMAGE_CONCURRENCY = 10
 // How far below the scroll edge a card may be and still start loading, so
 // images are usually ready by the time they scroll into view.
-const NEAR_VIEWPORT = "400px 0px"
+const NEAR_VIEWPORT = "1200px 0px"
 
 /**
  * A FIFO of load slots: `acquire(start)` calls `start` straight away while

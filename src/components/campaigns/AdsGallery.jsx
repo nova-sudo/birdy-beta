@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Stagger, StaggerItem } from "@/components/motion"
 import { LayoutGrid, Play, Table } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { apiRequest } from "@/lib/api"
+import { API_BASE_URL, apiRequest } from "@/lib/api"
 import { GALLERY_PAGE_SIZE, useNearViewport, useQueuedImage } from "@/components/campaigns/gallery-loading"
 
 // The Ads tab's two layouts show the same metrics in the same order — the
@@ -121,7 +121,10 @@ function GalleryCard({
   // image_url only exists for image creatives; creative_thumbnail is
   // the video poster (or Meta's small fallback thumb).
   const isVideo = Boolean(row.creative_video_id)
-  const thumbnail = imageFailed ? "" : (row.creative_image || row.creative_thumbnail || "")
+  // creative_proxy is our cached copy of a facebook.com/ads/image link, which is slow to open
+  // (the backend only sets it for those); a full image or a direct thumbnail loads as it is.
+  const proxied = row.creative_proxy ? `${API_BASE_URL}${row.creative_proxy}` : ""
+  const thumbnail = imageFailed ? "" : (row.creative_image || proxied || row.creative_thumbnail || "")
   // Requested only once the card is near the viewport and one of the
   // shared load slots is free (see gallery-loading.js).
   const image = useQueuedImage(thumbnail)

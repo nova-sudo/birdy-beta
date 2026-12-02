@@ -3,6 +3,7 @@ import { act, render, screen, fireEvent, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import AdsGallery, { AdsViewSwitch } from "@/components/campaigns/AdsGallery"
 import { GALLERY_PAGE_SIZE, IMAGE_CONCURRENCY, createLoadQueue } from "@/components/campaigns/gallery-loading"
+import { API_BASE_URL } from "@/lib/api"
 
 // The columns arrive exactly as MarketingContent's tableColumns: ordered,
 // visible-only, name first, each with a render closure.
@@ -230,5 +231,30 @@ describe("createLoadQueue", () => {
     expect(q.running).toBe(2)
     r1() // releasing twice is a no-op
     expect(q.running).toBe(2)
+  })
+})
+
+describe("AdsGallery thumbnails", () => {
+  const PROXY = "/api/facebook/ad-thumb/g1/ad1?sig=abc"
+  const FB = "https://www.facebook.com/ads/image/?d=x"
+  const shown = (row) => {
+    render(<AdsGallery rows={[row]} columns={COLUMNS} />)
+    return screen.getByRole("img").getAttribute("src")
+  }
+
+  it("loads ten pictures at a time", () => {
+    expect(IMAGE_CONCURRENCY).toBe(10)
+  })
+
+  it("shows the cached copy for a slow facebook.com link, through our API", () => {
+    expect(shown({ id: "ad1", name: "A", status: "active", spend: 1, creative_thumbnail: FB, creative_proxy: PROXY })).toBe(`${API_BASE_URL}${PROXY}`)
+  })
+
+  it("prefers the full image over the proxy, and the thumbnail when there is no proxy", () => {
+    expect(shown({ id: "ad1", name: "A", status: "active", spend: 1, creative_image: "https://cdn.example/full.jpg", creative_thumbnail: FB, creative_proxy: PROXY })).toBe("https://cdn.example/full.jpg")
+  })
+
+  it("keeps a direct thumbnail as it is when no proxy came with the row", () => {
+    expect(shown({ id: "ad1", name: "A", status: "active", spend: 1, creative_thumbnail: "https://cdn.example/t.jpg" })).toBe("https://cdn.example/t.jpg")
   })
 })
