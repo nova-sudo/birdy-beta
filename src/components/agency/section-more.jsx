@@ -16,8 +16,8 @@ import { morePagesOf, sectionTabHref } from "@/components/agency/tabs";
  */
 export function SectionMore({ section, tab }) {
   const search = useSearchParams();
-  const pages = morePagesOf(section);
-  const current = pages.find((p) => p.value === tab) ?? null;
+  const pages = morePagesOf(section, search.get("client") || null);
+  const current = morePagesOf(section).find((p) => p.value === tab) ?? null;
   return (
     <Menu>
       <MenuTrigger
