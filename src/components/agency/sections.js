@@ -37,7 +37,7 @@ export const SECTION_CONFIG = {
     key: "ops",
     kit: kit("ops"),
     // Bird's Eye is the old Portfolio Dashboard; Dashboard is the old Leads hub's table.
-    paths: { chat: "/dashboard/chat", birdseye: "/dashboard", dashboard: "/dashboard/table", suggestions: "/dashboard/suggestions", context: "/dashboard/context", reports: "/dashboard/reports" },
+    paths: { chat: "/dashboard/chat", birdseye: "/dashboard", dashboard: "/dashboard/table", suggestions: "/dashboard/suggestions", context: "/dashboard/context", reports: "/dashboard/reports", integrations: "/dashboard/integrations" },
     // The Birdy section's chat goes out with no page of its own (every tool), addressed to Birdy.
     chat: { page: null, agent: "birdy", session: "ops", starters: "dashboard" },
     hello: "Ask about your clients, campaigns, leads or calls.",

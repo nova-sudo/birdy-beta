@@ -34,10 +34,16 @@ export const MORE_PAGES = [
   { value: "reports", label: "Reports" },
   { value: "projections", label: "Projections" },
   { value: "context", label: "Context" },
+  // Settings of one client: only Agency Ops has it, and only once a client is picked.
+  { value: "integrations", label: "Integrations", scoped: true },
 ];
 
-/** The "More" pages one section has. */
-export const morePagesOf = (section = OPS_SECTION) => MORE_PAGES.filter((p) => section.paths[p.value]);
+/**
+ * The "More" pages one section has. Pages that belong to a single client (`scoped`) are left out
+ * while `clientId` is empty; call without it to get every page the section could open.
+ */
+export const morePagesOf = (section = OPS_SECTION, clientId) =>
+  MORE_PAGES.filter((p) => section.paths[p.value] && (clientId === undefined || !p.scoped || clientId));
 
 /**
  * A section's tabs, with the number of its open suggestions on the Suggestions tab. Marketing Guru

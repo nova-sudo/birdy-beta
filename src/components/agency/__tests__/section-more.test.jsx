@@ -43,4 +43,27 @@ describe("the More menu", () => {
     await userEvent.click(more)
     expect(screen.getByRole("menuitem", { name: "Context" })).toHaveAttribute("href", "/dashboard/context")
   })
+
+  it("adds Integrations for Agency Ops once a client is picked, and only there", async () => {
+    route.search = "client=g0&range=last_14d"
+    const { unmount } = render(<SectionMore section={OPS_SECTION} tab="birdseye" />)
+    await userEvent.click(screen.getByRole("button", { name: "More" }))
+    const items = screen.getAllByRole("menuitem")
+    expect(items.map((i) => i.textContent)).toEqual(["Reports", "Context", "Integrations"])
+    expect(items[2]).toHaveAttribute("href", "/dashboard/integrations?client=g0&range=last_14d")
+    unmount()
+    render(<SectionMore section={BUYER_SECTION} tab="birdseye" />)
+    await userEvent.click(screen.getByRole("button", { name: "More" }))
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Reports", "Context"])
+  })
+
+  it("keeps Integrations off the menu with no client, but names it while it is open", async () => {
+    route.search = ""
+    const { unmount } = render(<SectionMore section={OPS_SECTION} tab="birdseye" />)
+    await userEvent.click(screen.getByRole("button", { name: "More" }))
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Reports", "Context"])
+    unmount()
+    render(<SectionMore section={OPS_SECTION} tab="integrations" />)
+    expect(screen.getByRole("button", { name: "Integrations" })).toHaveAttribute("data-pill-current")
+  })
 })
