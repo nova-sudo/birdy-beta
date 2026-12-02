@@ -63,7 +63,7 @@ export const isRebuilt = (pathname) => pathname === "/clients" || pathname === "
 
 /** The three agent sections' addresses. Each has the same four tabs under it, and Context under "More". */
 const SECTION_BASES = ["/dashboard", "/media-buyer", "/sales-coach"];
-const SECTION_TABS = ["", "/chat", "/table", "/suggestions", "/context", "/reports", "/projections"];
+const SECTION_TABS = ["", "/chat", "/table", "/suggestions", "/context", "/reports", "/projections", "/integrations"];
 
 /** The agent section a path is in ("/dashboard", "/media-buyer" or "/sales-coach"), or null. */
 export const sectionBase = (pathname) => SECTION_BASES.find((base) => under(pathname, base)) ?? null;
