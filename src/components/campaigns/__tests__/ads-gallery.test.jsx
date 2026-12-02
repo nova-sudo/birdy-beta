@@ -3,6 +3,10 @@ import { act, render, screen, fireEvent, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import AdsGallery, { AdsViewSwitch } from "@/components/campaigns/AdsGallery"
 import { GALLERY_PAGE_SIZE, IMAGE_CONCURRENCY, createLoadQueue } from "@/components/campaigns/gallery-loading"
+import { API_BASE_URL } from "@/lib/api"
+
+const apiRequest = vi.hoisted(() => vi.fn())
+vi.mock("@/lib/api", async (orig) => ({ ...(await orig()), apiRequest: (...a) => apiRequest(...a) }))
 
 // The columns arrive exactly as MarketingContent's tableColumns: ordered,
 // visible-only, name first, each with a render closure.
@@ -230,5 +234,44 @@ describe("createLoadQueue", () => {
     expect(q.running).toBe(2)
     r1() // releasing twice is a no-op
     expect(q.running).toBe(2)
+  })
+})
+
+describe("AdsGallery thumbnails", () => {
+  const PROXY = "/api/facebook/ad-thumb/g1/ad1?sig=abc"
+  const FB = "https://www.facebook.com/ads/image/?d=x"
+  const shown = (row) => {
+    render(<AdsGallery rows={[row]} columns={COLUMNS} />)
+    return screen.getByRole("img").getAttribute("src")
+  }
+
+  it("loads ten pictures at a time", () => {
+    expect(IMAGE_CONCURRENCY).toBe(10)
+  })
+
+  it("shows the cached copy for a slow facebook.com link, through our API", () => {
+    expect(shown({ id: "ad1", name: "A", status: "active", spend: 1, creative_thumbnail: FB, creative_proxy: PROXY })).toBe(`${API_BASE_URL}${PROXY}`)
+  })
+
+  it("prefers the full image over the proxy, and the thumbnail when there is no proxy", () => {
+    expect(shown({ id: "ad1", name: "A", status: "active", spend: 1, creative_image: "https://cdn.example/full.jpg", creative_thumbnail: FB, creative_proxy: PROXY })).toBe("https://cdn.example/full.jpg")
+  })
+
+  it("keeps a direct thumbnail as it is when no proxy came with the row", () => {
+    expect(shown({ id: "ad1", name: "A", status: "active", spend: 1, creative_thumbnail: "https://cdn.example/t.jpg" })).toBe("https://cdn.example/t.jpg")
+  })
+})
+
+describe("AdsGallery video preview", () => {
+  const VIDEO = { id: "ad9", name: "Reel", status: "active", spend: 1, creative_video_id: "77", creative_thumbnail: "https://cdn.example/p.jpg" }
+
+  it("offers to open Meta's preview in its own tab, since the embedded one can stay blank", async () => {
+    apiRequest.mockResolvedValue({ ok: true, json: async () => ({ preview_url: "https://www.facebook.com/ads/api/preview_iframe.php?d=1", width: 500, height: 700 }) })
+    render(<AdsGallery rows={[VIDEO]} columns={COLUMNS} />)
+    await userEvent.click(screen.getByRole("button", { name: /Play Reel preview/ }))
+    const link = await screen.findByRole("link", { name: /Open on Facebook/ })
+    expect(link).toHaveAttribute("href", "https://www.facebook.com/ads/api/preview_iframe.php?d=1")
+    expect(link).toHaveAttribute("target", "_blank")
+    expect(link.getAttribute("rel")).toContain("noopener")
   })
 })
