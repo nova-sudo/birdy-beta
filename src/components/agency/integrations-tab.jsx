@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Plug } from "lucide-react";
 import { EmptyState, SectionHeader, Skeleton } from "@/components/by";
@@ -11,6 +12,7 @@ import { SubHeading } from "@/components/agency/context-parts";
 import { StatusCard } from "@/components/agency/integrations/status-card";
 import { CampaignsCard } from "@/components/agency/integrations/campaigns-card";
 import { ProviderCards } from "@/components/agency/integrations/provider-cards";
+import { useRefresh } from "@/components/agency/integrations/use-refresh";
 import { DEFAULT_DATE_PRESET } from "@/lib/constants";
 import { useClientGroups } from "@/lib/useClientGroups";
 
@@ -25,7 +27,14 @@ export function IntegrationsTab({ section: which = "ops" }) {
   const tabs = useSectionTabs(section);
   const clientId = search.get("client") || null;
   const { clientGroups, loading, invalidate } = useClientGroups(DEFAULT_DATE_PRESET, { includeDaily: false });
-  const group = clientId ? clientGroups.find((g) => g.id === clientId) ?? null : null;
+  const found = clientId ? clientGroups.find((g) => g.id === clientId) ?? null : null;
+  // A reload of the client list empties it for a moment. Keep showing the last client meanwhile,
+  // so the cards (and a refresh they are following) are not torn down after every change.
+  const last = useRef(null);
+  if (found) last.current = found;
+  else if (!clientId || (!loading && last.current?.id !== clientId)) last.current = null;
+  const group = found ?? (last.current?.id === clientId ? last.current : null);
+  const refresh = useRefresh(group, invalidate);
 
   return (
     <div className={PAGE}>
@@ -56,9 +65,9 @@ export function IntegrationsTab({ section: which = "ops" }) {
                 <p className="mt-1 text-by-body text-by-text-2 text-pretty">Set whether this client is active, which Meta campaigns count, and check its connections.</p>
               </div>
               <StatusCard key={`${group.id}-${group.client_status}`} group={group} onChanged={invalidate} />
-              <CampaignsCard group={group} onSaved={invalidate} />
+              <CampaignsCard group={group} onSaved={() => { refresh.markRunning("meta"); invalidate(); }} />
               <SubHeading className="-mb-1.5 mt-1">Integrations</SubHeading>
-              <ProviderCards group={group} onRefreshed={invalidate} />
+              <ProviderCards group={group} refresh={refresh} />
             </>
           )}
         </div>

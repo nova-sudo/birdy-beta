@@ -4,7 +4,6 @@ import Image from "next/image";
 import { Clock, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button, Card, Pill } from "@/components/by";
-import { useRefresh } from "@/components/agency/integrations/use-refresh";
 import { ghlIcon, hpIcon, metaIcon } from "@/lib/icons";
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString() : "Never");
@@ -58,10 +57,10 @@ function ProviderCard({ name, icon, connected, details, lastRefresh, status, pro
  * GoHighLevel, Meta Ads and HotProspector for one client: what is connected, and a refresh for the
  * first two.
  * @param {object} props.group a client group from the client list
- * @param {() => void} [props.onRefreshed] called when a refresh finishes, so the page reloads the client list
+ * @param {ReturnType<typeof import("./use-refresh").useRefresh>} props.refresh the page's refresh state, kept above the
+ *   cards so it survives the cards re-rendering while the client list reloads
  */
-export function ProviderCards({ group, onRefreshed }) {
-  const refresh = useRefresh(group, onRefreshed);
+export function ProviderCards({ group, refresh }) {
   const meta = group.facebook?.name && group.facebook.name !== "Unknown Ad Account" ? group.facebook.name : group.name;
   return (
     <div className="grid gap-[18px] md:grid-cols-2 lg:grid-cols-3">

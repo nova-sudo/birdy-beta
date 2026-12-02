@@ -4,9 +4,8 @@ import userEvent from "@testing-library/user-event"
 import "@/components/by/__tests__/jsdom"
 
 const refresh = vi.hoisted(() => ({ status: { meta: "idle", ghl: "idle" }, progress: null, errors: { meta: null, ghl: null }, start: vi.fn(), markRunning: vi.fn() }))
-vi.mock("../use-refresh", () => ({ useRefresh: () => refresh }))
 vi.mock("sonner", () => ({ toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() } }))
-vi.mock("next/image", () => ({ default: (p) => <img alt={p.alt} /> }))
+vi.mock("next/image", () => ({ default: () => null }))
 
 import { ProviderCards } from "../provider-cards"
 
@@ -21,7 +20,7 @@ describe("the integration cards", () => {
   beforeEach(() => { refresh.start.mockReset(); refresh.status = { meta: "idle", ghl: "idle" } })
 
   it("marks each integration connected from the client's ids", () => {
-    render(<ProviderCards group={group({ ghl_location_id: null, hotprospector: {} })} />)
+    render(<ProviderCards refresh={refresh} group={group({ ghl_location_id: null, hotprospector: {} })} />)
     expect(within(card("GoHighLevel")).getByText("Not connected")).toBeInTheDocument()
     expect(within(card("Meta Ads")).getByText("Connected")).toBeInTheDocument()
     expect(within(card("HotProspector")).getByText("Not connected")).toBeInTheDocument()
@@ -29,20 +28,20 @@ describe("the integration cards", () => {
   })
 
   it("shows the account details", () => {
-    render(<ProviderCards group={group()} />)
+    render(<ProviderCards refresh={refresh} group={group()} />)
     expect(within(card("Meta Ads")).getByText("GBP")).toBeInTheDocument()
     expect(within(card("GoHighLevel")).getByText("loc9")).toBeInTheDocument()
   })
 
   it("starts a Meta refresh from its button", async () => {
-    render(<ProviderCards group={group()} />)
+    render(<ProviderCards refresh={refresh} group={group()} />)
     await userEvent.click(within(card("Meta Ads")).getByRole("button", { name: /refresh/i }))
     expect(refresh.start).toHaveBeenCalledWith("meta")
   })
 
   it("disables the button while Meta is refreshing", () => {
     refresh.status = { meta: "running", ghl: "idle" }
-    render(<ProviderCards group={group()} />)
+    render(<ProviderCards refresh={refresh} group={group()} />)
     expect(within(card("Meta Ads")).getByRole("button", { name: /Refreshing/ })).toBeDisabled()
   })
 })
