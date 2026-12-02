@@ -106,6 +106,16 @@ function VideoPreviewDialog({ adId, title, onClose }) {
             />
           )}
         </div>
+        {/* Meta's embedded preview sometimes stays on its grey loading shapes (blocked third-party
+            cookies, an ad blocker). Opened as its own page it works, so say so. */}
+        {state.status === "ready" && (
+          <p className="border-t border-pd-divider px-4 py-2.5 text-[12.5px] text-pd-faint">
+            Preview not loading?{" "}
+            <a href={state.previewUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-pd-primary hover:underline">
+              Open on Facebook
+            </a>
+          </p>
+        )}
       </DialogContent>
     </Dialog>
   )
