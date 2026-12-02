@@ -5,10 +5,12 @@
 // Dashboard. The addresses come from their config.
 
 import { useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSuggestionCount } from "@/components/agency/use-suggestions";
 import { OPS_SECTION } from "@/components/agency/sections";
 import { usePendingProposals } from "@/lib/proposals-api";
+import { DEFAULT_DATE_PRESET } from "@/lib/constants";
+import { useClientGroups } from "@/lib/useClientGroups";
 
 /** Marketing Guru's and Sales Coach's tab pill. */
 export const SECTION_TABS = [
@@ -58,10 +60,16 @@ export function useSectionTabs(section = OPS_SECTION) {
     for (const path of Object.values(section.paths)) router.prefetch?.(path);
   }, [router, section]);
   const ops = section === OPS_SECTION;
+  // Scoped to a client (?client=<id>), the badge counts what the Suggestions tab lists for that client:
+  // it counted the whole agency, so BBL Body Confidence read "23" over "No suggestions" (2 Dec).
+  const clientId = useSearchParams()?.get("client") || null;
+  const { clientGroups } = useClientGroups(DEFAULT_DATE_PRESET, { includeDaily: false });
+  const clientName = clientId ? clientGroups.find((g) => g.id === clientId)?.name ?? null : null;
   // Birdy counts every suggestion, as it always has; the others count their own.
-  const suggestions = useSuggestionCount(ops ? undefined : section.ownsSuggestion);
+  const suggestions = useSuggestionCount(ops ? undefined : section.ownsSuggestion, clientName);
   const { proposals } = usePendingProposals(ops ? null : section.chat.agent);
-  const waiting = proposals.length;
+  // The same proposals PendingProposals lists for the client: its own, and those about no one client.
+  const waiting = clientId ? proposals.filter((p) => !p.client_group_id || p.client_group_id === clientId).length : proposals.length;
   const count = (Number(suggestions) || 0) + waiting;
   return useMemo(() => (ops ? OPS_TABS : SECTION_TABS).map((t) => (t.value === "suggestions" ? { ...t, count } : t)), [ops, count]);
 }

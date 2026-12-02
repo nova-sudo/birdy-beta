@@ -59,4 +59,15 @@ describe("useSuggestions", () => {
     await act(() => result.current.list.dismiss(result.current.list.suggestions[0]))
     await waitFor(() => expect(result.current.count).toBe(1))
   })
+
+  it("counts only the scoped client's suggestions, as the tab lists them", async () => {
+    const { result } = renderHook(() => ({
+      agency: useSuggestionCount(),
+      aura: useSuggestionCount(undefined, "Aura"),
+      none: useSuggestionCount(undefined, "BBL Body Confidence"),
+    }), { wrapper })
+    await waitFor(() => expect(result.current.agency).toBe(2))
+    expect(result.current.aura).toBe(1)
+    expect(result.current.none).toBe(0)
+  })
 })

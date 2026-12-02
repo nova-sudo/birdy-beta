@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import useSWR, { useSWRConfig } from "swr";
 import { applySuggestionRequest, dismissSuggestionRequest } from "@/app/dashboard/usePortfolioData";
-import { shapeSummary } from "@/lib/agency-suggestions";
+import { forClient, shapeSummary } from "@/lib/agency-suggestions";
 import { revalidateAgentWork } from "@/lib/agents-api";
 import { apiRequest } from "@/lib/api";
 
@@ -82,13 +82,15 @@ export function useSuggestions() {
 /**
  * How many suggestions are open, for the tab's badge. Shares the tab's own request.
  * @param {(s: object) => boolean} [owns] counts only the suggestions this says are the section's
+ * @param {string|null} [clientName] counts only this client's, as the tab lists them when scoped
  */
-export function useSuggestionCount(owns) {
+export function useSuggestionCount(owns, clientName = null) {
   const { data } = useSWR(KEY, fetcher, { revalidateOnFocus: false });
   return useMemo(() => {
-    if (!owns) return data?.suggestions?.length ?? 0;
-    return shapeSummary(data).suggestions.filter(owns).length;
-  }, [data, owns]);
+    if (!owns && !clientName) return data?.suggestions?.length ?? 0;
+    const all = shapeSummary(data).suggestions;
+    return forClient(owns ? all.filter(owns) : all, clientName).length;
+  }, [data, owns, clientName]);
 }
 
 /**
