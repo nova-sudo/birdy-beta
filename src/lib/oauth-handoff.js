@@ -31,6 +31,8 @@
  * nobody asked for.
  */
 
+import { safeRedirectPath } from "@/lib/safe-redirect"
+
 export const HANDOFF_KEY = "post_integration_redirect"
 
 // Same value, in the one storage a request interceptor can read. Not a session
@@ -60,9 +62,14 @@ export function setOAuthHandoff(path) {
   } catch { /* falls back to the sessionStorage reader on the page itself */ }
 }
 
+/**
+ * The stored return path, or null when there is none or it is not a path on
+ * this origin. Anything in sessionStorage can have been written by any script
+ * on the page, so it is checked on the way out, not trusted.
+ */
 export function peekOAuthHandoff() {
   try {
-    return sessionStorage.getItem(HANDOFF_KEY)
+    return safeHandoffPath(sessionStorage.getItem(HANDOFF_KEY))
   } catch {
     return null
   }
@@ -81,14 +88,22 @@ export function takeOAuthHandoff() {
 }
 
 /**
- * Is `path` somewhere we are willing to send a browser? A same-origin absolute
- * path and nothing else — no scheme, and no leading "//", which a URL parser
- * reads as a protocol-relative link to another host. The value only ever comes
- * from this app's own code, but it arrives back as a cookie, and a cookie is
- * something the person holding the browser can edit.
+ * `path` normalised to a same-origin path, or null when it is not one. The
+ * value only ever comes from this app's own code, but it arrives back as a
+ * cookie or from sessionStorage, and either can be edited or planted.
+ *
+ * This used to be `startsWith("/") && !startsWith("//")`, which "/\evil.com"
+ * passes: browsers read the backslash as a slash, so it resolved to
+ * https://evil.com/. safeRedirectPath also rejects backslashes, tabs and
+ * newlines, and resolves the path before deciding (see lib/safe-redirect).
  */
+export function safeHandoffPath(path) {
+  return safeRedirectPath(path, null)
+}
+
+/** Is `path` somewhere we are willing to send a browser? */
 export function isSafeHandoffPath(path) {
-  return typeof path === "string" && path.startsWith("/") && !path.startsWith("//")
+  return safeHandoffPath(path) !== null
 }
 
 /**
