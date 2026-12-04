@@ -107,6 +107,24 @@ describe("login page", () => {
     expect(checkTokens).toHaveBeenCalledWith("/clients/abc")
   })
 
+  it.each(["https://evil.com", "//evil.com", "/\\evil.com", "/..//evil.com"])(
+    "ignores ?redirect=%s and goes to the dashboard instead (finding 14)",
+    async (target) => {
+      search = new URLSearchParams()
+      search.set("redirect", target)
+      publicRequest.mockResolvedValue(json({ message: "Login successful", user: USER }))
+      apiRequest.mockResolvedValue(json({ completed: true }))
+      checkTokens.mockImplementation(async (to) => to)
+      render(<LoginPage />)
+
+      await signIn()
+
+      await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"))
+      expect(checkTokens).toHaveBeenCalledWith("/dashboard")
+      expect(push).not.toHaveBeenCalledWith(expect.stringContaining("evil.com"))
+    },
+  )
+
   it("sends an account that has not finished setup to /welcome", async () => {
     publicRequest.mockResolvedValue(json({ message: "Login successful", user: USER }))
     apiRequest.mockResolvedValue(json({ completed: false }))
