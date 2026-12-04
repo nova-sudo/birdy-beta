@@ -135,10 +135,35 @@ describe("Connections", () => {
     expect(calls()).not.toContain("GET /api/status");
   });
 
-  it("shows a provider's refusal", async () => {
+  it("shows a provider's refusal in Birdy's own words", async () => {
     params = new URLSearchParams("status=error&error=access_denied&error_description=User%20cancelled");
     serve();
     render(<Harness />);
-    expect(await screen.findByText("access_denied: User cancelled")).toBeInTheDocument();
+    expect(await screen.findByText("The connection was cancelled before it finished.")).toBeInTheDocument();
+    expect(screen.queryByText(/User cancelled/)).not.toBeInTheDocument();
+  });
+
+  it("never shows text someone put in the link (finding 18)", async () => {
+    const fake = "Your account is suspended. Call +1 555 0100 to restore it";
+    params = new URLSearchParams();
+    params.set("status", "error");
+    params.set("error", fake);
+    params.set("error_description", "Visit evil.example to verify");
+    serve();
+    render(<Harness />);
+    expect(await screen.findByText("We couldn't finish connecting. Please try again.")).toBeInTheDocument();
+    expect(screen.queryByText(/suspended|evil\.example/)).not.toBeInTheDocument();
+    const shown = JSON.stringify(toast.error.mock.calls);
+    expect(shown).not.toContain("suspended");
+    expect(shown).not.toContain("evil.example");
+  });
+
+  it("still shows the backend's own refusal messages", async () => {
+    params = new URLSearchParams();
+    params.set("status", "error");
+    params.set("error", "This Slack workspace is already connected to a different Birdy account.");
+    serve();
+    render(<Harness />);
+    expect(await screen.findByText("This Slack workspace is already connected to a different Birdy account.")).toBeInTheDocument();
   });
 });

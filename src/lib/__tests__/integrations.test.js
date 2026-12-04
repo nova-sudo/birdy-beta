@@ -1,5 +1,44 @@
 import { describe, expect, it } from "vitest";
-import { cachedConnection, cachedSlack, connectionState, formatDate, integrationFromScope, needsYouCount } from "../integrations";
+import {
+  CALLBACK_ERROR_GENERIC,
+  cachedConnection,
+  cachedSlack,
+  callbackErrorMessage,
+  connectionState,
+  formatDate,
+  integrationFromScope,
+  needsYouCount,
+} from "../integrations";
+
+describe("callbackErrorMessage", () => {
+  it("maps known codes to Birdy's wording", () => {
+    expect(callbackErrorMessage("access_denied")).toBe("The connection was cancelled before it finished.");
+    expect(callbackErrorMessage("invalid_state")).toBe("The connection request expired. Please try again.");
+    expect(callbackErrorMessage("missing_code_or_state")).toBe("The connection request was incomplete. Please try again.");
+  });
+
+  it("passes through only the backend's own exact messages", () => {
+    const own = "Sandbox credentials can only be used by sandbox accounts.";
+    expect(callbackErrorMessage(own)).toBe(own);
+    expect(callbackErrorMessage(`${own} Call 555-0100.`)).toBe(CALLBACK_ERROR_GENERIC);
+  });
+
+  it("never echoes anything else", () => {
+    for (const value of [
+      "Your account is suspended, call 555-0100",
+      "<img src=x onerror=alert(1)>",
+      "HTTPSConnectionPool(host='services.leadconnectorhq.com'): Read timed out",
+      "constructor",
+      "__proto__",
+      "",
+      null,
+      undefined,
+      42,
+    ]) {
+      expect(callbackErrorMessage(value)).toBe(CALLBACK_ERROR_GENERIC);
+    }
+  });
+});
 
 describe("cachedConnection", () => {
   const now = new Date("2026-11-21T12:00:00Z");
