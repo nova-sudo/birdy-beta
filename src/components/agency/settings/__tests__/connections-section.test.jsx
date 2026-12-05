@@ -124,15 +124,73 @@ describe("Connections", () => {
     expect(writes()[0]).toMatch(/^DELETE /);
   });
 
-  it("banks Meta's OAuth callback without asking the backend", async () => {
-    const tokens = encodeURIComponent(JSON.stringify({ access_token: "t", scope: "ads_read,read_insights", expires_in: 3600 }));
-    params = new URLSearchParams(`tokens=${tokens}&status=success`);
-    serve();
-    render(<Harness />);
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Connection Successful", { description: "Meta connected successfully." }));
-    expect(document.cookie).toContain("facebook_tokens=");
-    expect(JSON.parse(localStorage.getItem("facebookIntegration"))).toMatchObject({ connected: true });
-    expect(calls()).not.toContain("GET /api/status");
+  describe("OAuth callback (finding 13: tokens stay on the backend)", () => {
+    let replaceState;
+    beforeEach(() => {
+      replaceState = vi.spyOn(window.history, "replaceState").mockImplementation(() => {});
+      Object.defineProperty(window, "location", {
+        configurable: true,
+        value: { ...realLocation, href: "http://localhost/settings?tab=integrations&status=success&integration=facebook" },
+      });
+    });
+    afterEach(() => {
+      replaceState.mockRestore();
+      document.cookie = "gohighlevel_tokens=; path=/; max-age=0";
+    });
+
+    it("records Meta's callback by name, without asking the backend or storing a token", async () => {
+      params = new URLSearchParams("tab=integrations&status=success&integration=facebook");
+      serve();
+      render(<Harness />);
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Connection Successful", { description: "Meta connected successfully." }));
+      expect(document.cookie).not.toContain("facebook_tokens=");
+      expect(JSON.parse(localStorage.getItem("facebookIntegration"))).toEqual({ connected: true, token_expired: false });
+      expect(calls()).not.toContain("GET /api/status");
+      expect(replaceState).toHaveBeenCalledWith(null, "", "/settings?tab=integrations");
+    });
+
+    it("records GoHighLevel's callback by name", async () => {
+      params = new URLSearchParams("status=success&integration=gohighlevel");
+      serve();
+      render(<Harness />);
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Connection Successful", { description: "GoHighLevel connected successfully." }));
+      expect(JSON.parse(localStorage.getItem("goHighLevelIntegration"))).toMatchObject({ connected: true });
+    });
+
+    it("still understands an older backend's ?tokens= callback, but keeps no token and wipes it from the URL", async () => {
+      const secret = "EAAG-secret-access-token";
+      const tokens = encodeURIComponent(JSON.stringify({ access_token: secret, scope: "ads_read,read_insights", expires_in: 3600 }));
+      params = new URLSearchParams(`tokens=${tokens}&status=success`);
+      Object.defineProperty(window, "location", {
+        configurable: true,
+        value: { ...realLocation, href: `http://localhost/settings?tab=integrations&tokens=${tokens}&status=success` },
+      });
+      serve();
+      render(<Harness />);
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Connection Successful", { description: "Meta connected successfully." }));
+      expect(document.cookie).not.toContain("facebook_tokens=");
+      expect(document.cookie).not.toContain(secret);
+      expect(JSON.stringify({ ...localStorage })).not.toContain(secret);
+      expect(replaceState).toHaveBeenCalledWith(null, "", "/settings?tab=integrations");
+    });
+
+    it("clears token cookies an earlier version left behind", async () => {
+      document.cookie = "facebook_tokens=old; path=/";
+      document.cookie = "gohighlevel_tokens=old; path=/";
+      serve();
+      render(<Harness />);
+      await screen.findByRole("button", { name: /Reconnect/ });
+      expect(document.cookie).not.toMatch(/(facebook|gohighlevel)_tokens=/);
+    });
+
+    it("ignores an integration it does not know", async () => {
+      params = new URLSearchParams("status=success&integration=evil");
+      serve();
+      render(<Harness />);
+      await screen.findByRole("button", { name: /Reconnect/ });
+      expect(calls()).toContain("GET /api/status");
+      expect(toast.success).not.toHaveBeenCalled();
+    });
   });
 
   it("shows a provider's refusal", async () => {

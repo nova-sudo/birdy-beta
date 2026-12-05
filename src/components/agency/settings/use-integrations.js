@@ -4,9 +4,15 @@
 // and connecting and removing them. Moved here unchanged from the old settings
 // page, API calls, cookies and cache keys included.
 //
-// Every provider's OAuth callback lands on /settings?tokens=…&status=…, so this
-// also banks a callback's tokens, and sends an onboarding hop back where it
-// came from (lib/oauth-handoff).
+// Every provider's OAuth callback lands on /settings?status=…, so this also
+// records a finished connection and sends an onboarding hop back where it came
+// from (lib/oauth-handoff).
+//
+// The backend keeps the provider tokens. A callback names only the integration
+// (?status=success&integration=gohighlevel|facebook); the tokens never reach
+// the browser. Older backends sent the tokens themselves as ?tokens=…: that is
+// still understood, but only to learn which integration connected, and the
+// parameter is wiped from the address bar straight away.
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -16,7 +22,10 @@ import { isPassingThrough, peekOAuthHandoff, takeOAuthHandoff } from "@/lib/oaut
 import { cachedConnection, cachedSlack, integrationFromScope, needsYouCount } from "@/lib/integrations";
 
 const CACHE = { gohighlevel: "goHighLevelIntegration", facebook: "facebookIntegration", hotprospector: "hotprospectorIntegration", slack: "slackBotIntegration" };
-const COOKIE = { gohighlevel: "gohighlevel_tokens", facebook: "facebook_tokens" };
+// Cookies this page used to write with the raw OAuth tokens in them, readable
+// by any script. Nothing reads them; they are only ever cleared now.
+const LEGACY_TOKEN_COOKIES = ["gohighlevel_tokens", "facebook_tokens"];
+const OAUTH_INTEGRATIONS = new Set(["gohighlevel", "facebook"]);
 const REMOVE = {
   gohighlevel: "/api/integrations/gohighlevel/remove",
   facebook: "/api/integrations/facebook/remove",
@@ -38,12 +47,31 @@ const write = (key, value) => {
     else localStorage.setItem(key, JSON.stringify(value));
   } catch {}
 };
-const setCookie = (name, value, maxAge) => {
-  const safeMaxAge = Number.isInteger(maxAge) && maxAge > 0 ? maxAge : 3600;
-  document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=${safeMaxAge}; SameSite=Lax`;
-};
 const clearCookie = (name) => {
   document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax`;
+};
+const clearLegacyTokenCookies = () => {
+  try {
+    LEGACY_TOKEN_COOKIES.forEach(clearCookie);
+  } catch {}
+};
+// Drop a success callback's parameters from the address bar without a
+// navigation, so a token never stays in history or gets copied with the link.
+const scrubCallbackParams = () => {
+  try {
+    const url = new URL(window.location.href);
+    ["tokens", "integration", "status"].forEach((k) => url.searchParams.delete(k));
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  } catch {}
+};
+// Which integration a success callback is about: the backend's own
+// `integration` parameter, or (older backends) the scope inside `tokens`.
+// Only the scope is read; the token values are dropped.
+const callbackIntegration = (integration, tokens) => {
+  if (OAUTH_INTEGRATIONS.has(integration)) return integration;
+  if (!tokens) return null;
+  const parsed = JSON.parse(decodeURIComponent(tokens));
+  return integrationFromScope(parsed?.scope);
 };
 const detail = async (res) => (await res.json().catch(() => ({}))).detail;
 
@@ -53,6 +81,7 @@ export function useIntegrations() {
   // Only the callback's own parameters re-run the load, so switching sections
   // (which rewrites ?section=) does not re-fetch every status.
   const tokens = search.get("tokens");
+  const integration = search.get("integration");
   const status = search.get("status");
   const errorMsg = search.get("error");
   const errorDescription = search.get("error_description");
@@ -75,6 +104,7 @@ export function useIntegrations() {
       try {
         setBusy(true);
         setError(null);
+        clearLegacyTokenCookies();
         // `replace` on every hand-back: the URL left behind carries a spent callback.
         const storedRedirect = peekOAuthHandoff();
 
@@ -89,24 +119,21 @@ export function useIntegrations() {
           return;
         }
 
-        // Slack's callback returns status=success with no tokens.
-        if (status === "success" && !tokens && storedRedirect) {
+        const isOAuthCallback = status === "success" && (tokens || OAUTH_INTEGRATIONS.has(integration));
+        if (isOAuthCallback) scrubCallbackParams();
+
+        // Slack's callback returns status=success with no integration.
+        if (status === "success" && !isOAuthCallback && storedRedirect) {
           takeOAuthHandoff();
           router.replace(storedRedirect);
           return;
         }
 
-        if (tokens && status === "success") {
+        if (isOAuthCallback) {
           try {
-            const parsed = JSON.parse(decodeURIComponent(tokens));
-            const type = integrationFromScope(parsed.scope);
-            const expiresIn = parsed.expires_in || (type === "facebook" ? 60 * 24 * 60 * 60 : 3600);
-            setCookie(COOKIE[type], JSON.stringify(parsed), expiresIn);
-            const next = {
-              connected: true,
-              expires_at: parsed.expires_at,
-              token_expired: parsed.expires_at ? new Date(parsed.expires_at) < new Date() : false,
-            };
+            const type = callbackIntegration(integration, tokens);
+            // The expiry arrives with the next /api/status; until then it is just connected.
+            const next = { connected: true, token_expired: false };
             write(CACHE[type], next);
             (type === "gohighlevel" ? setGhl : setFacebook)(next);
             const handoff = takeOAuthHandoff();
@@ -116,8 +143,7 @@ export function useIntegrations() {
               router.replace(handoff);
             }
             return;
-          } catch (e) {
-            console.error("Error parsing OAuth callback tokens:", e);
+          } catch {
             takeOAuthHandoff();
             setPassingThrough(false);
             setError("Invalid token data received");
@@ -184,7 +210,7 @@ export function useIntegrations() {
       }
     };
     init();
-  }, [tokens, status, errorMsg, errorDescription]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tokens, integration, status, errorMsg, errorDescription]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A connection changed in another tab: follow it without waiting for /api/status.
   useEffect(() => {
@@ -263,7 +289,6 @@ export function useIntegrations() {
       const res = await apiRequest(REMOVE[type], { method: "DELETE" });
       if (!res.ok) throw new Error((await detail(res)) || `${res.status} ${res.statusText}`);
       write(CACHE[type], null);
-      if (COOKIE[type]) clearCookie(COOKIE[type]);
       if (type === "gohighlevel") setGhl({ connected: false });
       else if (type === "facebook") setFacebook({ connected: false });
       else if (type === "hotprospector") setHotprospector({ connected: false });
