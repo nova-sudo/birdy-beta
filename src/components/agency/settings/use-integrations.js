@@ -13,7 +13,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { apiRequest } from "@/lib/api";
 import { isPassingThrough, peekOAuthHandoff, takeOAuthHandoff } from "@/lib/oauth-handoff";
-import { cachedConnection, cachedSlack, integrationFromScope, needsYouCount } from "@/lib/integrations";
+import { cachedConnection, cachedSlack, callbackErrorMessage, integrationFromScope, needsYouCount } from "@/lib/integrations";
 
 const CACHE = { gohighlevel: "goHighLevelIntegration", facebook: "facebookIntegration", hotprospector: "hotprospectorIntegration", slack: "slackBotIntegration" };
 const COOKIE = { gohighlevel: "gohighlevel_tokens", facebook: "facebook_tokens" };
@@ -55,7 +55,6 @@ export function useIntegrations() {
   const tokens = search.get("tokens");
   const status = search.get("status");
   const errorMsg = search.get("error");
-  const errorDescription = search.get("error_description");
 
   // Read during the first render, before anything paints: see lib/oauth-handoff.
   const [passingThrough, setPassingThrough] = useState(() => isPassingThrough());
@@ -79,7 +78,8 @@ export function useIntegrations() {
         const storedRedirect = peekOAuthHandoff();
 
         if (errorMsg && status === "error") {
-          const msg = `${errorMsg}${errorDescription ? `: ${errorDescription}` : ""}`;
+          // Never the raw ?error= text: see callbackErrorMessage.
+          const msg = callbackErrorMessage(errorMsg);
           setError(msg);
           toast.error("Connection Failed", { description: msg });
           if (storedRedirect) {
@@ -184,7 +184,7 @@ export function useIntegrations() {
       }
     };
     init();
-  }, [tokens, status, errorMsg, errorDescription]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tokens, status, errorMsg]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A connection changed in another tab: follow it without waiting for /api/status.
   useEffect(() => {
