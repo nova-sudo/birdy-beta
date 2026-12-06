@@ -7,7 +7,7 @@ import { useCredits } from "@/hooks/useCredits";
 import { useAgentWorkCount } from "@/lib/agents-api";
 import { isActive } from "@/lib/client-status";
 import { fetchMe } from "@/lib/admin-api";
-import { DEFAULT_DATE_PRESET, SETUP_PATH, isSetupPath } from "@/lib/constants";
+import { DEFAULT_DATE_PRESET, SETUP_PATH, isOpenDuringSetup, isSetupPath } from "@/lib/constants";
 import { SETUP_FLAG, setSetupLock } from "@/lib/session";
 import { useClientGroups } from "@/lib/useClientGroups";
 import { STEPS, allDone, setupHolds } from "@/lib/setup-steps";
@@ -120,7 +120,7 @@ function useSetupLock(setup, pathname, router) {
       const me = await fetchMe();
       if (gone || me?.impersonating) return;
       setSetupLock(true);
-      if (!isSetupPath(pathname)) router.push(SETUP_PATH);
+      if (!isOpenDuringSetup(pathname)) router.push(SETUP_PATH);
     })();
     return () => { gone = true; };
   }, [holds, pathname, router]);

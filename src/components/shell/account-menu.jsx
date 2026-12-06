@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogOut, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { Handshake, LogOut, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { MenuItem, MenuSeparator, RailAccount } from "@/components/by";
 import { confirm } from "@/components/ds";
 import { useRole } from "@/hooks/useRole";
@@ -28,11 +28,27 @@ export function useStoredUser() {
   return user;
 }
 
+/** Whether this account was invited as an affiliate. A failed check just leaves the item out. */
+function useIsAffiliate(email) {
+  const [affiliate, setAffiliate] = useState(false);
+  useEffect(() => {
+    if (!email) return;
+    let live = true;
+    apiRequest("/api/affiliates/status")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => { if (live) setAffiliate(Boolean(data?.affiliate)); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [email]);
+  return affiliate;
+}
+
 /** The avatar at the bottom of the rail and its menu: admin console, settings, log out. */
 export function AccountMenu() {
   const router = useRouter();
   const { isAdmin } = useRole();
   const { name, email } = useStoredUser();
+  const isAffiliate = useIsAffiliate(email);
 
   // Best-effort API call, then clear local state and return to the landing page.
   const logOut = async () => {
@@ -57,6 +73,9 @@ export function AccountMenu() {
       <MenuSeparator />
       {isAdmin && (
         <MenuItem onSelect={() => router.push("/admin")}><ShieldCheck aria-hidden="true" />Admin console</MenuItem>
+      )}
+      {isAffiliate && (
+        <MenuItem onSelect={() => router.push("/affiliate")}><Handshake aria-hidden="true" />Affiliate Hub</MenuItem>
       )}
       <MenuItem onSelect={() => router.push("/settings")}><SlidersHorizontal aria-hidden="true" />Settings</MenuItem>
       <MenuSeparator />

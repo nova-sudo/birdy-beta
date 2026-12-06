@@ -85,6 +85,7 @@ export const PROTECTED_ROUTES = [
   "/hub/agents/media-buying",
   "/hub/agents/media-buying/setup",
   "/hub/agents/custom/new",
+  "/affiliate",
 ]
 
 /**
@@ -93,6 +94,12 @@ export const PROTECTED_ROUTES = [
  */
 export const SETUP_PATH = "/welcome"
 export const isSetupPath = (pathname) => pathname === SETUP_PATH || pathname === "/onboarding"
+
+/**
+ * Pages an account held in setup may still open: setup itself, and the
+ * Affiliate Hub, since an affiliate need not be a paying agency.
+ */
+export const isOpenDuringSetup = (pathname) => isSetupPath(pathname) || pathname === "/affiliate"
 
 /** Whether a pathname needs a signed-in user: an exact protected route or one under a protected prefix. */
 export const isProtectedPath = (pathname) =>
