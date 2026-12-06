@@ -5,10 +5,11 @@
 // retired: it now answers "This checkout is no longer available" for every
 // plan.) Used by Settings' checkout dialog and by setup's plan step.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { loadWhop } from "@whop/elements";
 import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
 import { Button, Notice } from "@/components/by";
+import { apiRequest } from "@/lib/api";
 import { WHOP_ENVIRONMENT, storedEmail } from "./whop";
 
 const APPEARANCE = { theme: { appearance: "light" } };
@@ -25,8 +26,24 @@ const APPEARANCE = { theme: { appearance: "light" } };
 export function WhopCheckout({ planId, returnUrl, onComplete, onReady, fallback }) {
   const [elements, setElements] = useState(() => loadWhop());
   const [email] = useState(storedEmail);
+  // The checkout is a configuration the backend makes: it carries the account
+  // id and the affiliate this buyer signed up through. Whop pays the affiliate
+  // for a checkout made that way and not for an `affiliateCode` option on the
+  // embed. undefined while it loads; null when it couldn't be made, in which
+  // case the plan opens as it is, so a hiccup never stops a sale.
+  const [configId, setConfigId] = useState(undefined);
+  useEffect(() => {
+    let live = true;
+    apiRequest("/api/billing/checkout-config", { method: "POST", body: JSON.stringify({ plan_id: planId }) })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => { if (live) setConfigId(data?.id ?? null); })
+      .catch(() => { if (live) setConfigId(null); });
+    return () => { live = false; };
+  }, [planId]);
   const [failed, setFailed] = useState(null); // "load" | "unavailable"
   const [attempt, setAttempt] = useState(0);
+
+  if (configId === undefined && !failed) return fallback ?? null;
 
   if (failed) {
     const again = () => {
@@ -49,11 +66,12 @@ export function WhopCheckout({ planId, returnUrl, onComplete, onReady, fallback 
       onLoadError={() => setFailed("load")}
     >
       <Checkout
-        plan={planId}
+        {...(configId ? { checkoutConfiguration: configId } : { plan: planId })}
         returnUrl={returnUrl}
         // The account id is the email. The webhook reads it from here first, so
-        // a purchase made under another email still lands on this account.
-        metadata={email ? { user_id: email } : undefined}
+        // a purchase made under another email still lands on this account. (A
+        // configuration carries it already; this covers the plain fallback.)
+        metadata={!configId && email ? { user_id: email } : undefined}
         onComplete={onComplete}
         fallback={fallback}
       >

@@ -7,6 +7,7 @@ import { Button, Notice, PasswordField, TextField } from "@/components/by"
 import { AuthHeading, AuthLayout, LegalLinks, SwitchLink } from "@/components/auth/auth-layout"
 import { publicRequest } from "@/lib/api"
 import { useBirdy } from "@/components/birdy/use-birdy"
+import { getReferral } from "@/lib/referral"
 
 export default function RegisterPage() {
   // Email + password only. Name and currency used to live on this form, but
@@ -35,7 +36,7 @@ export default function RegisterPage() {
       // stored — it sends credentials: "include".
       const response = await publicRequest("/api/register", {
         method: "POST",
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, ...(getReferral() ? { referral_code: getReferral() } : {}) }),
       })
 
       const data = await response.json()

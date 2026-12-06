@@ -37,6 +37,15 @@ describe("register page", () => {
     localStorage.clear()
   })
 
+  it("sends the affiliate code the visitor arrived with", async () => {
+    localStorage.setItem("birdy_referral", JSON.stringify({ code: "terseallergy", expires_at: Date.now() + 60_000 }))
+    publicRequest.mockResolvedValue(ok({ email: "new@agency.com" }))
+    render(<RegisterPage />)
+    await signUp()
+    await waitFor(() => expect(publicRequest).toHaveBeenCalled())
+    expect(JSON.parse(publicRequest.mock.calls[0][1].body)).toMatchObject({ email: "new@agency.com", referral_code: "terseallergy" })
+  })
+
   it("asks for email and password only", () => {
     // Name and currency moved to the onboarding wizard — an account should
     // exist after two fields, not four.

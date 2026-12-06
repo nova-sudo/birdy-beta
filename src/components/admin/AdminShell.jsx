@@ -7,7 +7,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Users, MessageSquare, BarChart3, Coins, Percent, ArrowLeft, LogOut } from "lucide-react";
+import { Users, MessageSquare, BarChart3, Coins, Percent, ArrowLeft, LogOut, Handshake } from "lucide-react";
 import BirdyAvatar from "@/components/birdy/BirdyAvatar";
 import { useBirdy } from "@/components/birdy/use-birdy";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import { clearSession } from "@/lib/session";
 const NAV = [
   { label: "Agencies", href: "/admin/agencies", Icon: Users },
   { label: "AI queries", href: "/admin/ai-queries", Icon: MessageSquare },
+  { label: "Affiliates", href: "/admin/affiliates", Icon: Handshake },
   { label: "Credits", href: "/admin/credits", Icon: Coins },
   { label: "Promo Codes", href: "/admin/promo-codes", Icon: Percent },
   { label: "Stats", href: "/admin/stats", Icon: BarChart3 },

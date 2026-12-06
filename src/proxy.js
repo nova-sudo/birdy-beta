@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { SESSION_COOKIE, ADMIN_HOME, parseSession, isExpired } from "@/lib/session"
-import { PUBLIC_ROUTES, SETUP_PATH, isProtectedPath, isSetupPath } from "@/lib/constants"
+import { PUBLIC_ROUTES, SETUP_PATH, isProtectedPath, isOpenDuringSetup } from "@/lib/constants"
 import { HANDOFF_COOKIE, isIntegrationCallback, safeHandoffPath } from "@/lib/oauth-handoff"
 
 /**
@@ -116,7 +116,7 @@ export function proxy(request) {
     return isAdminRoute ? NextResponse.next() : redirectTo(request, ADMIN_HOME)
   }
 
-  if (session.ob && !isSetupPath(pathname) && !isPublicRoute) {
+  if (session.ob && !isOpenDuringSetup(pathname) && !isPublicRoute) {
     return redirectTo(request, SETUP_PATH)
   }
 

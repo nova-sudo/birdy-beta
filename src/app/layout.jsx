@@ -11,6 +11,7 @@ import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useState, useEffect } from "react";
 import { ASK_BIRDY_EVENT } from "@/lib/ask-birdy";
+import { captureReferral } from "@/lib/referral";
 // The assistant drags in the two heaviest libraries in the app — recharts for
 // its inline charts and react-markdown for its replies. Imported eagerly, they
 // landed in the shared layout chunk, so every route paid 615kB for them: the
@@ -58,6 +59,12 @@ export default function RootLayout({ children }) {
 
   const [chatOpen, setChatOpen] = useState(false);
   const [chatInitialMsg, setChatInitialMsg] = useState("");
+
+  // An affiliate's link (?ref=<code>) can land on any page; remember the code
+  // so signup and checkout, later and elsewhere, can credit the affiliate.
+  useEffect(() => {
+    captureReferral(window.location.search);
+  }, [pathname]);
 
   // Pages open the assistant by announcing a question rather than by reaching
   // into this component's state — see lib/ask-birdy.js for why.
