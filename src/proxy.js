@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { SESSION_COOKIE, ADMIN_HOME, parseSession, isExpired } from "@/lib/session"
 import { PUBLIC_ROUTES, SETUP_PATH, isProtectedPath, isOpenDuringSetup } from "@/lib/constants"
-import { HANDOFF_COOKIE, isIntegrationCallback, isSafeHandoffPath } from "@/lib/oauth-handoff"
+import { HANDOFF_COOKIE, isIntegrationCallback, safeHandoffPath } from "@/lib/oauth-handoff"
 
 /**
  * Next 16 calls this file `proxy`; it is the same request interceptor the
@@ -74,8 +74,13 @@ export function proxy(request) {
   // nothing here is the only writer of anything.
   const handoff = request.cookies.get(HANDOFF_COOKIE)?.value
   if (handoff && isIntegrationCallback(request.nextUrl.search)) {
-    const destination = decodeURIComponent(handoff)
-    if (isSafeHandoffPath(destination)) {
+    // A malformed cookie (bad %-escape) must not take the request down; it is
+    // simply not a destination.
+    let destination = null
+    try {
+      destination = safeHandoffPath(decodeURIComponent(handoff))
+    } catch { /* falls through to the normal /settings response */ }
+    if (destination) {
       const response = redirectTo(request, destination)
       // Consume it on the way past: a return path that outlived its hop would
       // bounce the next callback — one started from the settings page, by

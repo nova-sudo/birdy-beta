@@ -7,6 +7,7 @@ import { Button, Notice, PasswordField, TextField } from "@/components/by"
 import { AuthHeading, SwitchLink } from "@/components/auth/auth-layout"
 import { checkAndRefreshExpiredTokens } from "@/lib/checkExpiredTokens"
 import { prefetchAfterLogin } from "@/lib/prefetch"
+import { safeRedirectPath } from "@/lib/safe-redirect"
 import { setupHolds } from "@/lib/setup-steps"
 import { writeSession, ADMIN_HOME } from "@/lib/session"
 import { apiRequest, publicRequest } from "@/lib/api"
@@ -116,7 +117,9 @@ export default function LoginForm() {
       }
 
       // ── 4. Check for expired integration tokens ──────────────────────────
-      const intendedRedirect = searchParams.get("redirect") || "/dashboard"
+      // ?redirect= is part of a link anyone can send, so only a path on this
+      // origin is honoured; anything else goes to the dashboard.
+      const intendedRedirect = safeRedirectPath(searchParams.get("redirect"), "/dashboard")
       const nextPath = await checkAndRefreshExpiredTokens(intendedRedirect)
 
       if (nextPath !== null) {

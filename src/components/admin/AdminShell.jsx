@@ -7,10 +7,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Users, MessageSquare, BarChart3, Coins, Percent, ArrowLeft, UserRound, Handshake } from "lucide-react";
+import { Users, MessageSquare, BarChart3, Coins, Percent, ArrowLeft, LogOut, Handshake } from "lucide-react";
 import BirdyAvatar from "@/components/birdy/BirdyAvatar";
 import { useBirdy } from "@/components/birdy/use-birdy";
 import { Button } from "@/components/ui/button";
+import { confirm } from "@/components/ds";
+import { apiRequest } from "@/lib/api";
+import { clearSession } from "@/lib/session";
 
 const NAV = [
   { label: "Agencies", href: "/admin/agencies", Icon: Users },
@@ -60,6 +63,22 @@ function AdminRail({ pathname }) {
 }
 
 function AdminTopbar() {
+  // Same flow as the main app: best-effort API call, then wipe local state.
+  const logOut = async () => {
+    const sure = await confirm({ title: "Log out of Birdy?", description: "You’ll need to sign in again to come back.", confirmLabel: "Log out" });
+    if (!sure) return;
+    try {
+      await apiRequest("/api/logout", { method: "POST" });
+    } catch {
+      // Log out even if the request fails.
+    } finally {
+      localStorage.clear();
+      sessionStorage.clear();
+      clearSession();
+      window.location.href = "/";
+    }
+  };
+
   return (
     <header className="flex h-15 shrink-0 items-center gap-3 border-b border-pd-border bg-pd-surface px-6">
       <h1 className="font-pd-display text-lg font-bold text-pd-ink">Admin</h1>
@@ -74,12 +93,10 @@ function AdminTopbar() {
             Back to Birdy
           </Link>
         </Button>
-        <span
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-pd-ink text-white"
-          aria-hidden="true"
-        >
-          <UserRound className="h-5 w-5" />
-        </span>
+        <Button variant="outline" size="sm" onClick={logOut}>
+          <LogOut aria-hidden="true" />
+          Log out
+        </Button>
       </div>
     </header>
   );
