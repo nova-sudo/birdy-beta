@@ -8,6 +8,9 @@ import { browserTimezone, isIntakeOpen, resumeStep } from "@/lib/intake";
 import { ADMIN_HOME, setSetupLock } from "@/lib/session";
 import { AccountStep } from "./account-step";
 import { IntakeShell } from "./intake-shell";
+import { ConfirmStep } from "./confirm-step";
+import { DoneStep } from "./done-step";
+import { IntegrationsStep } from "./integrations-step";
 import { ReadingStep } from "./reading-step";
 import { ShareStep } from "./share-step";
 import { SourcesSection } from "./sources-section";
@@ -98,6 +101,7 @@ function IntakeFlow({ fresh }) {
   const [moving, setMoving] = useState(false);
   const [reading, setReading] = useState(false);
   const [readError, setReadError] = useState(null);
+  const [finishError, setFinishError] = useState(null);
   const seeded = useRef(false);
 
   // Hold the app on /start while the intake is open, and fill what we already know.
@@ -163,6 +167,27 @@ function IntakeFlow({ fresh }) {
     go("integrations");
   };
 
+  const finish = async () => {
+    setFinishError(null);
+    setMoving(true);
+    try {
+      await flush();
+      const res = await apiRequest("/api/intake/finish", { method: "POST", body: JSON.stringify({ consent: true }) });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        setFinishError(typeof body?.detail === "string" ? body.detail : "We couldn't finish just now. Please try again.");
+        return;
+      }
+      adopt(body);
+      setStep("done");
+      window.scrollTo({ top: 0 });
+    } catch {
+      setFinishError("We couldn't finish just now. Please try again.");
+    } finally {
+      setMoving(false);
+    }
+  };
+
   if (reading) {
     return (
       <IntakeShell step="share">
@@ -185,9 +210,21 @@ function IntakeFlow({ fresh }) {
           onContinue={afterShare}
         />
       )}
-      {step !== "share" && (
-        <Notice tone="info" action={<Button size="sm" onClick={() => go("share")}>Back</Button>}>This step is on its way.</Notice>
+      {step === "integrations" && (
+        <IntegrationsStep intake={intake} update={update} flush={flush} busy={moving} onContinue={() => go("confirm")} />
       )}
+      {step === "confirm" && (
+        <ConfirmStep
+          intake={intake}
+          update={update}
+          busy={moving}
+          finishError={finishError || (error ? "We couldn't save just now. Please try again." : null)}
+          sources={<SourcesSection intake={intake} setIntake={adopt} />}
+          onBack={() => go("integrations")}
+          onFinish={finish}
+        />
+      )}
+      {step === "done" && <DoneStep intake={intake} onEdit={() => go("confirm")} />}
     </IntakeShell>
   );
 }
