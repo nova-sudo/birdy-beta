@@ -42,6 +42,8 @@ export function ReadingStep({ intake, onDone }) {
     (async () => {
       try {
         const res = await apiRequest("/api/intake/analyse", { method: "POST" });
+        // Read enough times already: what was found before stays, and the team picks up the rest.
+        if (res.status === 429) return live && onDone("skip");
         if (!res.ok) throw new Error("start");
         while (live && Date.now() - started < GIVE_UP_MS) {
           await new Promise((r) => setTimeout(r, POLL_MS));

@@ -3,7 +3,7 @@
 // The settings themselves come from the backend (GET /api/intake/schema, services/intake_schema.py).
 
 import { apiRequest } from "@/lib/api"
-import { INTAKE_CURRENCIES } from "@/lib/intake"
+import { currencySymbol } from "@/lib/intake"
 
 let schemaPromise = null
 export function fetchIntakeSchema() {
@@ -33,7 +33,7 @@ export const HEADACHE_NEEDED = "Just pick your #1 headache so we know where to s
 const CALL_TOOL_LABEL = { hotprospector: "Hot Prospector", ghl_calls: "GoHighLevel calling", none: "No calling" }
 export const callToolLabel = (v) => CALL_TOOL_LABEL[v] || ""
 
-export const symbolOf = (code) => INTAKE_CURRENCIES.find((c) => c.value === code)?.label.split(" ")[1] || "£"
+export const symbolOf = (code) => (code ? currencySymbol(code) : "£")
 
 export function hasValue(v) {
   if (v == null || v === "") return false

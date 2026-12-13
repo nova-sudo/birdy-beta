@@ -71,7 +71,7 @@ export function IntegrationsStep({ intake, update, flush, onContinue, busy }) {
           setIssues([{ field: "hp_api_key", message: typeof body.detail === "string" ? body.detail : "Those HotProspector details didn't work. Check them and try again." }]);
           return;
         }
-        set({ hp_api_key_set: true, hp_api_key_last4: key.trim().slice(-4) });
+        set({ hp_api_key_set: true });
         setKey("");
         setReplacing(false);
       }
@@ -157,7 +157,7 @@ export function IntegrationsStep({ intake, update, flush, onContinue, busy }) {
                     <div>
                       <GroupLabel>API Key</GroupLabel>
                       <div className="flex items-center justify-between rounded-by-md border border-by-line bg-by-surface px-3 py-2.5">
-                        <span className="text-by-body">Saved key ending ••{i.hp_api_key_last4 || ""}</span>
+                        <span className="text-by-body">API key saved securely</span>
                         <button type="button" className="text-by-body-sm font-semibold text-by-accent" onClick={() => setReplacing(true)}>Replace</button>
                       </div>
                     </div>

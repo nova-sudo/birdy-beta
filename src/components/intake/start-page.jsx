@@ -96,6 +96,7 @@ function Loading() {
 }
 
 function IntakeFlow({ fresh }) {
+  const router = useRouter();
   const { intake, adopt, loadError, reload, update, flush, saving, error } = useIntake();
   const [step, setStep] = useState(null);
   const [moving, setMoving] = useState(false);
@@ -103,6 +104,12 @@ function IntakeFlow({ fresh }) {
   const [readError, setReadError] = useState(null);
   const [finishError, setFinishError] = useState(null);
   const seeded = useRef(false);
+  const notNew = loadError?.code === "not_new";
+
+  // An account that isn't new has no intake (the server refuses one): it carries on in the app.
+  useEffect(() => {
+    if (notNew) router.replace("/welcome");
+  }, [notNew, router]);
 
   // Hold the app on /start while the intake is open, and fill what we already know.
   useEffect(() => {
@@ -121,6 +128,7 @@ function IntakeFlow({ fresh }) {
     if (Object.keys(seed).length) update({ basics: seed });
   }, [intake, step, fresh, update]);
 
+  if (notNew) return <Loading />;
   if (loadError) {
     return (
       <IntakeShell step="share">
@@ -157,6 +165,10 @@ function IntakeFlow({ fresh }) {
   };
 
   const readingDone = async (ok) => {
+    if (ok === "skip") {
+      setReading(false);
+      return go("integrations");
+    }
     if (!ok) {
       setReading(false);
       setReadError("We couldn't finish reading just now. Please try again in a moment.");

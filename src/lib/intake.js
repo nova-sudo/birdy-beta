@@ -1,5 +1,6 @@
 // The sign-up intake behind /start (backend: routers/intake.py, services/intake.py).
 import { apiRequest } from "@/lib/api"
+import { CURRENCIES } from "@/lib/setup-steps"
 
 /** The four screens on the right-hand rail, in order. `hint` is the line under each. */
 export const INTAKE_STEPS = [
@@ -23,14 +24,17 @@ export function resumeStep(intake) {
 }
 
 /** The currencies on the Share step, as the Lovable design lists them. */
-export const INTAKE_CURRENCIES = [
-  { value: "GBP", label: "GBP £" },
-  { value: "USD", label: "USD $" },
-  { value: "EUR", label: "EUR €" },
-  { value: "AUD", label: "AUD A$" },
-  { value: "CAD", label: "CAD C$" },
-  { value: "NZD", label: "NZD NZ$" },
-]
+/** A currency's symbol, as the browser writes it ("£", "US$", "AED"). */
+export function currencySymbol(code) {
+  try {
+    return new Intl.NumberFormat("en-GB", { style: "currency", currency: code }).formatToParts(0).find((p) => p.type === "currency")?.value || code
+  } catch {
+    return code
+  }
+}
+
+/** The currencies the account accepts (CURRENCIES, from SUPPORTED_CURRENCIES on the backend). */
+export const INTAKE_CURRENCIES = CURRENCIES.map((c) => ({ value: c.code, label: `${c.code} ${currencySymbol(c.code)}` }))
 
 /** Every IANA zone the browser knows, falling back to a short list. */
 export function timezones() {

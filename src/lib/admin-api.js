@@ -94,9 +94,8 @@ export async function signInAs(targetEmail, landing = "/dashboard") {
   window.location.href = landing
 }
 
-export function useIntakes(status = "", search = "") {
-  const qs = new URLSearchParams({ ...(status ? { status } : {}), ...(search ? { search } : {}) }).toString()
-  return useSWR(`/api/admin/intakes${qs ? `?${qs}` : ""}`, fetcher, { keepPreviousData: true })
+export function useIntakes(status = "") {
+  return useSWR(`/api/admin/intakes${status ? `?status=${encodeURIComponent(status)}` : ""}`, fetcher, { keepPreviousData: true })
 }
 
 export function useIntake(intakeId) {

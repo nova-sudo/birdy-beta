@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { Search } from "lucide-react";
@@ -17,14 +17,14 @@ const ago = (iso) => (iso ? formatDistanceToNow(new Date(iso.endsWith("Z") ? iso
 
 export default function AdminOnboardingPage() {
   const [status, setStatus] = useState("submitted");
-  const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  useEffect(() => {
-    const t = setTimeout(() => setSearch(searchInput.trim()), 350);
-    return () => clearTimeout(t);
-  }, [searchInput]);
-  const { data, isLoading, error } = useIntakes(status, search);
-  const rows = data?.intakes || [];
+  const { data, isLoading, error } = useIntakes(status);
+  // Searched here, not on the server: a contact's email typed in must never end up in a URL.
+  const rows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const all = data?.intakes || [];
+    return q ? all.filter((r) => [r.agency_name, r.contact_name, r.email].some((v) => (v || "").toLowerCase().includes(q))) : all;
+  }, [data, search]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -35,14 +35,14 @@ export default function AdminOnboardingPage() {
         </div>
         <div className="relative w-full sm:w-72">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-pd-faint" />
-          <Input value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Search agencies or contacts…"
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search agencies or contacts…"
             aria-label="Search agencies or contacts" className="pl-9" />
         </div>
       </div>
 
-      <div role="tablist" aria-label="Intake status" className="flex flex-wrap gap-1.5">
+      <div role="group" aria-label="Show intakes" className="flex flex-wrap gap-1.5">
         {FILTERS.map(([v, label]) => (
-          <button key={v} role="tab" aria-selected={status === v} onClick={() => setStatus(v)}
+          <button key={v} type="button" aria-pressed={status === v} onClick={() => setStatus(v)}
             className={`rounded-full px-3 py-1.5 text-xs font-semibold ${status === v ? "bg-pd-primary text-white" : "bg-pd-surface text-pd-body border border-pd-border"}`}>
             {label}
           </button>

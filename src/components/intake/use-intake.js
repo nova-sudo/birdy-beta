@@ -15,10 +15,6 @@ function merge(intake, patch) {
   return next;
 }
 
-function mergePatches(a, b) {
-  return merge(a, b);
-}
-
 /**
  * The caller's intake with autosave. `update(patch)` changes the local copy at once and saves
  * after a short pause, folding quick edits into one request; `flush()` saves now (call it before
@@ -66,7 +62,7 @@ export function useIntake() {
       }
     }
     // Put the patch back so the next save carries it.
-    pending.current = pending.current ? mergePatches(patch, pending.current) : patch;
+    pending.current = pending.current ? merge(patch, pending.current) : patch;
     setError(last);
     setSaving(false);
     throw last;
@@ -80,7 +76,7 @@ export function useIntake() {
 
   const update = useCallback((patch) => {
     setIntake((cur) => (cur ? merge(cur, patch) : cur));
-    pending.current = pending.current ? mergePatches(pending.current, patch) : patch;
+    pending.current = pending.current ? merge(pending.current, patch) : patch;
     clearTimeout(timer.current);
     timer.current = setTimeout(() => { flush().catch(() => {}); }, DELAY_MS);
   }, [flush]);
