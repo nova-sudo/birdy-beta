@@ -28,7 +28,7 @@ export function shareProblem(intake, sourceCount = 0) {
  * Share what you have: how they'd like to share, the agency basics, and (by mode) the docs
  * section or the talk-or-type box. `sources` renders the docs, links and creative sections.
  */
-export function ShareStep({ intake, update, onContinue, busy, saveError, sources = null, sourceCount = 0 }) {
+export function ShareStep({ intake, update, onContinue, busy, saveError, readError, sources = null, sourceCount = 0 }) {
   const [tried, setTried] = useState(false);
   const basics = intake.basics || {};
   const setBasic = (key) => (e) => update({ basics: { [key]: e.target.value } });
@@ -110,6 +110,7 @@ export function ShareStep({ intake, update, onContinue, busy, saveError, sources
         )}
 
         {tried && problem && <Notice tone="danger">{problem}</Notice>}
+        {readError && <Notice tone="danger">{readError}</Notice>}
         {saveError && <Notice tone="danger">We couldn&rsquo;t save just now. Please try again.</Notice>}
 
         <div className="flex justify-center pt-2">

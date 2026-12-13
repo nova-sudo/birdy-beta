@@ -8,6 +8,7 @@ import { browserTimezone, isIntakeOpen, resumeStep } from "@/lib/intake";
 import { ADMIN_HOME, setSetupLock } from "@/lib/session";
 import { AccountStep } from "./account-step";
 import { IntakeShell } from "./intake-shell";
+import { ReadingStep } from "./reading-step";
 import { ShareStep } from "./share-step";
 import { SourcesSection } from "./sources-section";
 import { useIntake } from "./use-intake";
@@ -95,6 +96,8 @@ function IntakeFlow({ fresh }) {
   const { intake, adopt, loadError, reload, update, flush, saving, error } = useIntake();
   const [step, setStep] = useState(null);
   const [moving, setMoving] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [readError, setReadError] = useState(null);
   const seeded = useRef(false);
 
   // Hold the app on /start while the intake is open, and fill what we already know.
@@ -137,6 +140,37 @@ function IntakeFlow({ fresh }) {
     }
   };
 
+  // Share -> (Reading) -> Integrations. Without docs there is nothing to read.
+  const afterShare = async () => {
+    setReadError(null);
+    if (intake.mode === "none") return go("integrations");
+    try {
+      await flush();
+    } catch {
+      return;
+    }
+    setReading(true);
+  };
+
+  const readingDone = async (ok) => {
+    if (!ok) {
+      setReading(false);
+      setReadError("We couldn't finish reading just now. Please try again in a moment.");
+      return;
+    }
+    await reload();
+    setReading(false);
+    go("integrations");
+  };
+
+  if (reading) {
+    return (
+      <IntakeShell step="share">
+        <ReadingStep intake={intake} onDone={readingDone} />
+      </IntakeShell>
+    );
+  }
+
   return (
     <IntakeShell step={step}>
       {step === "share" && (
@@ -147,7 +181,8 @@ function IntakeFlow({ fresh }) {
           saveError={error}
           sourceCount={(intake.sources || []).length}
           sources={<SourcesSection intake={intake} setIntake={adopt} />}
-          onContinue={() => go("integrations")}
+          readError={readError}
+          onContinue={afterShare}
         />
       )}
       {step !== "share" && (
