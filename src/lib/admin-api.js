@@ -2,6 +2,7 @@
 
 import useSWR from "swr"
 import { apiRequest } from "@/lib/api"
+import { rewriteSessionRole } from "@/lib/session"
 
 /**
  * Data layer for the internal Admin console. Thin SWR hooks over the
@@ -73,6 +74,45 @@ export async function startImpersonation(targetEmail) {
   }
   return res.json()
 }
+
+/**
+ * Sign in as an agency and reload into the app at `landing`. Local identity is synced first so the
+ * admin-only chrome flips at once, and the session cookie's role is rewritten (still saying "admin",
+ * the proxy would send the admin straight back to the console).
+ */
+export async function signInAs(targetEmail, landing = "/dashboard") {
+  await startImpersonation(targetEmail)
+  const me = await fetchMe()
+  if (me) {
+    localStorage.setItem("user", JSON.stringify({
+      email: me.email, name: me.name, role: me.role,
+      default_currency: me.default_currency,
+    }))
+    window.dispatchEvent(new Event("userUpdated"))
+    rewriteSessionRole(me.role)
+  }
+  window.location.href = landing
+}
+
+export function useIntakes(status = "", search = "") {
+  const qs = new URLSearchParams({ ...(status ? { status } : {}), ...(search ? { search } : {}) }).toString()
+  return useSWR(`/api/admin/intakes${qs ? `?${qs}` : ""}`, fetcher, { keepPreviousData: true })
+}
+
+export function useIntake(intakeId) {
+  return useSWR(intakeId ? `/api/admin/intakes/${encodeURIComponent(intakeId)}` : null, fetcher)
+}
+
+async function intakeCall(intakeId, path, init) {
+  const res = await apiRequest(`/api/admin/intakes/${encodeURIComponent(intakeId)}${path}`, init)
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.detail || "Request failed")
+  return data
+}
+
+export const rerunIntakeReading = (intakeId) => intakeCall(intakeId, "/analyse", { method: "POST" })
+export const setIntakeChecklist = (intakeId, patch) => intakeCall(intakeId, "/checklist", { method: "PATCH", body: JSON.stringify(patch) })
+export const markIntakeSetupDone = (intakeId) => intakeCall(intakeId, "/setup-done", { method: "POST" })
 
 export async function stopImpersonation() {
   const res = await apiRequest("/api/admin/impersonate/stop", { method: "POST" })

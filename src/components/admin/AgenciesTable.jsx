@@ -15,8 +15,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { startImpersonation, fetchMe, deleteUserAccount } from "@/lib/admin-api"
-import { rewriteSessionRole } from "@/lib/session"
+import { signInAs, deleteUserAccount } from "@/lib/admin-api"
 import ClientLimitDialog from "@/components/admin/ClientLimitDialog"
 
 function initials(name = "") {
@@ -59,22 +58,7 @@ export default function AgenciesTable({ agencies, loading, onViewChats, onDelete
     if (!target) return
     setBusy(true)
     try {
-      await startImpersonation(target.email)
-      // Sync local identity to the impersonated user before the reload so the
-      // admin-only chrome (sidebar item, /admin guard) flips immediately.
-      const me = await fetchMe()
-      if (me) {
-        localStorage.setItem("user", JSON.stringify({
-          email: me.email, name: me.name, role: me.role,
-          default_currency: me.default_currency,
-        }))
-        window.dispatchEvent(new Event("userUpdated"))
-        // The proxy routes the reload on this cookie; still saying "admin",
-        // it would send the admin straight back to the console.
-        rewriteSessionRole(me.role)
-      }
-      // Full reload into the app, now scoped to the impersonated account.
-      window.location.href = "/dashboard"
+      await signInAs(target.email, "/dashboard")
     } catch (e) {
       toast.error("Couldn't start impersonation", { description: e.message })
       setBusy(false)
