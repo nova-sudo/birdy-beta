@@ -9,6 +9,9 @@ import { AskBar, Button, Notice, SECTIONS, SectionHeader, Skeleton } from "@/com
 import { isActive } from "@/lib/client-status";
 import { takeOAuthHandoff } from "@/lib/oauth-handoff";
 import { setSetupLock } from "@/lib/session";
+import { apiRequest } from "@/lib/api";
+import { INTAKE_PATH } from "@/lib/constants";
+import { isIntakeOpen } from "@/lib/intake";
 import { allDone, basicsOf, callingTool, nextStep, pctDone, planIsCurrent, sectionParam, setupHolds } from "@/lib/setup-steps";
 import { AGENT_OF_SECTION, answered, nextSection, useTeamSetup } from "@/lib/team-setup";
 import { useSetup } from "@/lib/use-setup";
@@ -105,6 +108,19 @@ export function SetupPage() {
   useEffect(() => {
     if (holds !== null && facts.onboarding) setSetupLock(holds);
   }, [holds, facts.onboarding]);
+
+  // A new agency still on the sign-up intake belongs on /start. An admin signed in as the agency
+  // stays here: setting the account up for them is what they came to do.
+  const intakeStatus = facts.onboarding?.intake_status;
+  useEffect(() => {
+    if (!ready || !isIntakeOpen(intakeStatus)) return;
+    let live = true;
+    apiRequest("/api/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((me) => { if (live && !me?.impersonating) router.replace(INTAKE_PATH); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [ready, intakeStatus, router]);
 
   const go = (to) => router.push(`/welcome?s=${to}`);
 

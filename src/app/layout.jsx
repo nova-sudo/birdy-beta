@@ -46,6 +46,7 @@ export default function RootLayout({ children }) {
   const hideSidebar =
     pathname === "/login" ||
     pathname === "/register" ||
+    pathname === "/start" ||
     pathname === "/" ||
     pathname === "/onboarding" ||
     // The forwardable install page is opened by people outside the account —

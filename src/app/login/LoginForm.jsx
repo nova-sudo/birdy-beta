@@ -9,6 +9,8 @@ import { checkAndRefreshExpiredTokens } from "@/lib/checkExpiredTokens"
 import { prefetchAfterLogin } from "@/lib/prefetch"
 import { safeRedirectPath } from "@/lib/safe-redirect"
 import { setupHolds } from "@/lib/setup-steps"
+import { isIntakeOpen } from "@/lib/intake"
+import { INTAKE_PATH } from "@/lib/constants"
 import { writeSession, ADMIN_HOME } from "@/lib/session"
 import { apiRequest, publicRequest } from "@/lib/api"
 
@@ -107,7 +109,8 @@ export default function LoginForm() {
               role: data.user?.role ?? null,
               onboardingIncomplete: true,
             })
-            router.push("/welcome")
+            // A new agency still filling in the sign-up intake goes back to it; anyone else to setup.
+            router.push(isIntakeOpen(ob.intake_status) ? INTAKE_PATH : "/welcome")
             return
           }
           localStorage.removeItem("onboarding_incomplete")
@@ -169,7 +172,7 @@ export default function LoginForm() {
         </Button>
       </form>
 
-      <SwitchLink prompt="New to Birdy?" href="/register">Create an account</SwitchLink>
+      <SwitchLink prompt="New to Birdy?" href="/start">Create an account</SwitchLink>
     </>
   )
 }
