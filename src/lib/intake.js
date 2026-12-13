@@ -4,7 +4,7 @@ import { apiRequest } from "@/lib/api"
 /** The four screens on the right-hand rail, in order. `hint` is the line under each. */
 export const INTAKE_STEPS = [
   { id: "share", label: "Share", hint: "Files, links or notes", done: "Complete" },
-  { id: "integrations", label: "Integrations", hint: "No passwords needed", done: "Complete" },
+  { id: "integrations", label: "Integrations", hint: "No logins needed", done: "Complete" },
   { id: "confirm", label: "Confirm", hint: "Only what's missing", done: "Complete" },
   { id: "done", label: "Done", hint: "Intake received", done: "Complete" },
 ]
@@ -83,4 +83,12 @@ export async function fetchIntake() {
 
 export async function patchIntake(patch) {
   return json(await apiRequest("/api/intake", { method: "PATCH", body: JSON.stringify(patch) }))
+}
+
+export async function addSource(source) {
+  return json(await apiRequest("/api/intake/sources", { method: "POST", body: JSON.stringify(source) }))
+}
+
+export async function removeSource(id) {
+  return json(await apiRequest(`/api/intake/sources/${encodeURIComponent(id)}`, { method: "DELETE" }))
 }

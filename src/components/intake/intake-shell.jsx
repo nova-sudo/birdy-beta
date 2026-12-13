@@ -36,7 +36,8 @@ export function IntakeShell({ step, hints = {}, children }) {
             {children}
           </div>
         </main>
-        <aside aria-label="Set up Birdy" className="sticky top-0 hidden h-[calc(100svh-3.5rem)] w-[280px] shrink-0 border-l border-by-line bg-by-surface px-6 py-10 lg:block">
+        <aside aria-label="Set up Birdy" className="hidden w-[280px] shrink-0 border-l border-by-line bg-by-surface lg:block">
+          <div className="sticky top-0 px-6 py-10">
           <h2 className="font-by-display text-by-body font-semibold">Set up Birdy</h2>
           <p className="mt-1 text-by-body-sm text-by-muted">We only ask what&rsquo;s missing.</p>
           <div className="mt-4 h-1 rounded-full bg-by-line-soft" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
@@ -57,6 +58,7 @@ export function IntakeShell({ step, hints = {}, children }) {
               );
             })}
           </ol>
+          </div>
         </aside>
       </div>
     </div>

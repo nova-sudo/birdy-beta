@@ -9,6 +9,7 @@ import { ADMIN_HOME, setSetupLock } from "@/lib/session";
 import { AccountStep } from "./account-step";
 import { IntakeShell } from "./intake-shell";
 import { ShareStep } from "./share-step";
+import { SourcesSection } from "./sources-section";
 import { useIntake } from "./use-intake";
 
 function signedIn() {
@@ -91,7 +92,7 @@ function Loading() {
 }
 
 function IntakeFlow({ fresh }) {
-  const { intake, loadError, reload, update, flush, saving, error } = useIntake();
+  const { intake, adopt, loadError, reload, update, flush, saving, error } = useIntake();
   const [step, setStep] = useState(null);
   const [moving, setMoving] = useState(false);
   const seeded = useRef(false);
@@ -139,7 +140,15 @@ function IntakeFlow({ fresh }) {
   return (
     <IntakeShell step={step}>
       {step === "share" && (
-        <ShareStep intake={intake} update={update} busy={moving || saving} saveError={error} onContinue={() => go("integrations")} />
+        <ShareStep
+          intake={intake}
+          update={update}
+          busy={moving || saving}
+          saveError={error}
+          sourceCount={(intake.sources || []).length}
+          sources={<SourcesSection intake={intake} setIntake={adopt} />}
+          onContinue={() => go("integrations")}
+        />
       )}
       {step !== "share" && (
         <Notice tone="info" action={<Button size="sm" onClick={() => go("share")}>Back</Button>}>This step is on its way.</Notice>

@@ -85,7 +85,12 @@ export function useIntake() {
     timer.current = setTimeout(() => { flush().catch(() => {}); }, DELAY_MS);
   }, [flush]);
 
+  // Take an intake another call returned (a file added, a step finished) without losing unsaved typing.
+  const adopt = useCallback((saved) => {
+    setIntake(pending.current ? merge(saved, pending.current) : saved);
+  }, []);
+
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  return { intake, setIntake, loadError, reload, update, flush, saving, error };
+  return { intake, setIntake, adopt, loadError, reload, update, flush, saving, error };
 }
