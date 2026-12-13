@@ -205,14 +205,24 @@ export function evaluateFormula(formulaParts, rowData, getTagCount = null, _eval
   // Track in-flight custom metric ids to detect cycles
   if (_evaluating === null) _evaluating = new Set();
 
-  let expression = ""
+  // Formulas are saved through the API, so every part is untrusted. Each part
+  // becomes a typed token (a number or an allowlisted operator) and the tokens
+  // are evaluated by a small arithmetic parser. Nothing is ever turned into
+  // code, so a formula cannot run script.
+  const tokens = []
 
   for (const part of formulaParts) {
+    if (!part || typeof part !== "object") return 0
     if (part.type === "metric") {
       let value;
 
+      // A metric slot not filled in yet counts as 0, as it always has
+      if (typeof part.value !== "string" || part.value === "") {
+        tokens.push({ kind: "num", value: 0 })
+        continue
+      }
       // Custom metric reference — recurse
-      if (part.value && part.value.startsWith('custom_')) {
+      if (part.value.startsWith('custom_')) {
         if (_evaluating.has(part.value)) {
           // Cycle: bail out
           value = 0;
@@ -229,7 +239,7 @@ export function evaluateFormula(formulaParts, rowData, getTagCount = null, _eval
         }
       }
       // Tag metric
-      else if (part.value && part.value.startsWith('tag_') && getTagCount) {
+      else if (part.value.startsWith('tag_') && getTagCount) {
         const tagName = part.value
           .replace('tag_', '')
           .replace(/_/g, ' ');
@@ -249,24 +259,104 @@ export function evaluateFormula(formulaParts, rowData, getTagCount = null, _eval
       }
 
       // Default to 0 if still not found
-      value = value ?? 0;
-
-      expression += value;
+      const num = toFormulaNumber(value ?? 0)
+      if (num === null) return 0
+      tokens.push({ kind: "num", value: num })
     } else if (part.type === "number") {
-      expression += part.value;
+      const literal = String(part.value ?? "").trim()
+      if (!NUMBER_LITERAL.test(literal)) return 0
+      tokens.push({ kind: "num", value: Number(literal) })
     } else if (part.type === "operator") {
-      expression += ` ${part.value} `;
+      const op = FORMULA_OPERATORS[String(part.value ?? "").trim()]
+      if (!op) return 0
+      tokens.push({ kind: "op", value: op })
+    } else {
+      return 0
     }
   }
 
   try {
-    // Use Function constructor instead of eval for safer evaluation
-    const result = new Function(`return ${expression}`)();
-    return isNaN(result) ? 0 : Number(result);
-  } catch (e) {
-    console.error("Formula evaluation error:", e, "Expression:", expression, "RowData:", rowData);
-    return 0;
+    const result = evaluateTokens(tokens)
+    return Number.isNaN(result) ? 0 : result
+  } catch {
+    return 0
   }
+}
+
+// Operators a formula may contain, mapped to their canonical form. The
+// builder only emits + - * /; the display glyphs and parentheses are
+// accepted so older saved formulas keep working.
+const FORMULA_OPERATORS = {
+  "+": "+", "-": "-", "*": "*", "/": "/",
+  "×": "*", "÷": "/", "(": "(", ")": ")",
+}
+
+const NUMBER_LITERAL = /^[0-9]*\.?[0-9]+(?:[eE][+-]?[0-9]+)?$/
+
+// Turn a row value into a number the way the old string-built expression did
+// for plain numbers and booleans. Anything else (text, objects) makes the
+// formula invalid, which evaluates to 0 as before.
+function toFormulaNumber(value) {
+  if (typeof value === "number") return value
+  if (typeof value === "boolean") return value ? 1 : 0
+  if (typeof value === "string" && value.trim() !== "") {
+    const n = Number(value)
+    return Number.isNaN(n) ? null : n
+  }
+  return null
+}
+
+// Recursive-descent evaluator over number/operator tokens with the usual
+// precedence: unary +/- binds tightest, then * /, then + -.
+// Throws on any malformed sequence.
+function evaluateTokens(tokens) {
+  let i = 0
+  const peek = () => tokens[i]
+  const isOp = (t, ...ops) => t?.kind === "op" && ops.includes(t.value)
+
+  function expr() {
+    let left = term()
+    while (isOp(peek(), "+", "-")) {
+      const op = tokens[i++].value
+      const right = term()
+      left = op === "+" ? left + right : left - right
+    }
+    return left
+  }
+
+  function term() {
+    let left = unary()
+    while (isOp(peek(), "*", "/")) {
+      const op = tokens[i++].value
+      const right = unary()
+      left = op === "*" ? left * right : left / right
+    }
+    return left
+  }
+
+  function unary() {
+    if (isOp(peek(), "+", "-")) {
+      const op = tokens[i++].value
+      const v = unary()
+      return op === "-" ? -v : v
+    }
+    return primary()
+  }
+
+  function primary() {
+    const t = tokens[i++]
+    if (t?.kind === "num") return t.value
+    if (isOp(t, "(")) {
+      const v = expr()
+      if (!isOp(tokens[i++], ")")) throw new Error("Unclosed parenthesis")
+      return v
+    }
+    throw new Error("Unexpected token in formula")
+  }
+
+  const result = expr()
+  if (i !== tokens.length) throw new Error("Unexpected token in formula")
+  return result
 }
 
 // Format a metric value for display
