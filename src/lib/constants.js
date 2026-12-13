@@ -93,13 +93,16 @@ export const PROTECTED_ROUTES = [
  * address and redirects there; both are allowed while setup is unfinished.
  */
 export const SETUP_PATH = "/welcome"
+
+/** The sign-up intake: the one way in for a new agency (/register redirects here). */
+export const INTAKE_PATH = "/start"
 export const isSetupPath = (pathname) => pathname === SETUP_PATH || pathname === "/onboarding"
 
 /**
- * Pages an account held in setup may still open: setup itself, and the
- * Affiliate Hub, since an affiliate need not be a paying agency.
+ * Pages an account held in setup may still open: setup itself, the sign-up
+ * intake, and the Affiliate Hub, since an affiliate need not be a paying agency.
  */
-export const isOpenDuringSetup = (pathname) => isSetupPath(pathname) || pathname === "/affiliate"
+export const isOpenDuringSetup = (pathname) => isSetupPath(pathname) || pathname === "/affiliate" || pathname === INTAKE_PATH
 
 /** Whether a pathname needs a signed-in user: an exact protected route or one under a protected prefix. */
 export const isProtectedPath = (pathname) =>
